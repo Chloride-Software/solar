@@ -1,0 +1,117 @@
+package top.solar.anticheat.data;
+
+import ac.artemis.packet.spigot.wrappers.GPacket;
+import cc.ghast.packet.PacketAPI;
+import lombok.Getter;
+import lombok.Setter;
+import top.solar.anticheat.SolarMain;
+import top.solar.anticheat.alert.AlertManager;
+import top.solar.anticheat.check.Check;
+import top.solar.anticheat.check.api.CheckManager;
+import top.solar.anticheat.check.type.PacketCheck;
+import top.solar.anticheat.check.type.PositionCheck;
+import top.solar.anticheat.check.type.RotationCheck;
+import top.solar.anticheat.data.tracker.Tracker;
+import top.solar.anticheat.data.tracker.impl.*;
+import top.solar.anticheat.processor.impl.IncomingPacketProcessor;
+import top.solar.anticheat.processor.impl.OutgoingPacketProcessor;
+import top.solar.anticheat.update.PositionUpdate;
+import top.solar.anticheat.update.RotationUpdate;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Getter
+@Setter
+public final class PlayerData {
+    private final Player player;
+    private final UUID uuid;
+
+    private final IncomingPacketProcessor incomingPacketProcessor;
+    private final OutgoingPacketProcessor outgoingPacketProcessor;
+
+    private final Tracker[] trackers;
+
+    private final PositionTracker positionTracker;
+    private final RotationTracker rotationTracker;
+    private final ActionTracker actionTracker;
+    private final EntityTracker entityTracker;
+    private final EmulationTracker emulationTracker;
+    private final ConnectionTracker connectionTracker;
+    private final AttributeTracker attributeTracker;
+    private final VelocityTracker velocityTracker;
+    private final GhostBlockTracker ghostBlockTracker;
+
+    private final ExemptTracker exemptTracker;
+
+    private final List<Check> checks;
+
+    private final List<PacketCheck> packetChecks;
+    private final List<PositionCheck> positionChecks;
+    private final List<RotationCheck> rotationChecks;
+
+    private PositionUpdate positionUpdate;
+    private RotationUpdate rotationUpdate;
+
+    private int ticks;
+
+    public PlayerData(final Player player) {
+        this.player = player;
+        this.uuid = player.getUniqueId();
+
+        this.incomingPacketProcessor = new IncomingPacketProcessor(this);
+        this.outgoingPacketProcessor = new OutgoingPacketProcessor(this);
+
+        this.trackers = new Tracker[]{
+                this.positionTracker = new PositionTracker(this),
+                this.rotationTracker = new RotationTracker(this),
+                this.actionTracker = new ActionTracker(this),
+                this.connectionTracker = new ConnectionTracker(this),
+                this.attributeTracker = new AttributeTracker(this),
+                this.velocityTracker = new VelocityTracker(this),
+
+                this.ghostBlockTracker = new GhostBlockTracker(this),
+                this.entityTracker = new EntityTracker(this),
+                this.emulationTracker = new EmulationTracker(this),
+        };
+        this.exemptTracker = new ExemptTracker(this);
+
+        this.checks = SolarMain.get(CheckManager.class).loadChecks(this);
+
+        this.packetChecks = this.checks.stream().filter(check -> check instanceof PacketCheck)
+                .map(check -> ((PacketCheck) check)).collect(Collectors.toList());
+        this.positionChecks = this.checks.stream().filter(check -> check instanceof PositionCheck)
+                .map(check -> ((PositionCheck) check)).collect(Collectors.toList());
+        this.rotationChecks = this.checks.stream().filter(check -> check instanceof RotationCheck)
+                .map(check -> ((RotationCheck) check)).collect(Collectors.toList());
+
+        if (this.player.hasPermission("ahm.alerts")) SolarMain.get(AlertManager.class).toggleAlerts(this);
+    }
+
+    public void terminate() {
+        SolarMain.get(AlertManager.class).getPlayers().remove(this);
+    }
+
+    public void updateTicks() {
+        ++this.ticks;
+    }
+
+    public void haram() {
+        this.haram("Timed out");
+    }
+
+    public void haram(final String reason) {
+        Bukkit.getScheduler().runTask(SolarMain.get().getPlugin(), () -> this.player.kickPlayer(reason));
+    }
+
+    public void send(final GPacket packet) {
+        try {
+            PacketAPI.sendPacket(this.player, packet);
+        } catch (final Throwable ignored) {
+            // vodka coding LLC I feel funny
+        }
+    }
+}

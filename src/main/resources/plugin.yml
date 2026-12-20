@@ -1,0 +1,5 @@
+name: Solar
+version: 4.0.3
+main: top.solar.anticheat.SolarPlugin
+authors: [Tecnio, Incognito, aSwitch, Mexify, Cyanade, chloridechlorie]
+load: STARTUP
