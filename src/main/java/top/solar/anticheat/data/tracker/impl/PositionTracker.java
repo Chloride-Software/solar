@@ -1,11 +1,10 @@
 package top.solar.anticheat.data.tracker.impl;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientFlying;
-import ac.artemis.packet.wrapper.client.PacketPlayClientPosition;
-import ac.artemis.packet.wrapper.server.PacketPlayServerPosition;
-import cc.ghast.packet.wrapper.packet.play.server.GPacketPlayServerPosition;
 import lombok.Getter;
+import top.solar.anticheat.core.event.AcPacketEvent;
+import top.solar.anticheat.core.event.packet.client.FlyingEvent;
+import top.solar.anticheat.core.event.packet.client.TeleportConfirmEvent;
+import top.solar.anticheat.core.event.packet.server.PlayerTeleportEvent;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.data.tracker.Tracker;
 import top.solar.anticheat.update.PositionUpdate;
@@ -20,15 +19,14 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.EntityType;
 
-import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.Set;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.function.Predicate;
 
 @Getter
 public final class PositionTracker extends Tracker {
     private final Predicate<Double> collision = position -> position % 0.015625D < 1.0E-8D;
-    private final Deque<Teleport> teleportQueue = new ArrayDeque<>();
+    private final Deque<Teleport> teleportQueue = new ConcurrentLinkedDeque<>();
     private final TickTimer ticksSinceTeleport = new TickTimer(this.data);
     private double x, y, z,
             lastX, lastY, lastZ,
@@ -58,25 +56,26 @@ public final class PositionTracker extends Tracker {
     private boolean mathCollision;
     private boolean boat;
     private boolean teleported;
+    private boolean confirmedTeleport;
 
     public PositionTracker(final PlayerData data) {
         super(data);
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        if (packet instanceof PacketPlayClientFlying) {
-            final PacketPlayClientFlying wrapper = ((PacketPlayClientFlying) packet);
+    public void handle(final AcPacketEvent event) {
+        if (event instanceof FlyingEvent) {
+            final FlyingEvent flying = ((FlyingEvent) event);
 
             ++this.delayedFlyingTicks;
 
             this.lastLastPosition = this.lastPosition;
             this.lastPosition = this.position;
-            this.position = wrapper.isPos();
+            this.position = flying.isMoving();
 
             this.lastLastOnGround = this.lastOnGround;
             this.lastOnGround = this.onGround;
-            this.onGround = wrapper.isOnGround();
+            this.onGround = flying.isOnGround();
 
             this.lastLastX = this.lastX;
             this.lastLastY = this.lastY;
@@ -86,17 +85,15 @@ public final class PositionTracker extends Tracker {
             this.lastY = this.y;
             this.lastZ = this.z;
 
-            if (packet instanceof PacketPlayClientPosition) {
-                final PacketPlayClientPosition position = ((PacketPlayClientPosition) packet);
-
-                this.x = position.getX();
-                this.y = position.getY();
-                this.z = position.getZ();
+            if (flying.isMoving()) {
+                this.x = flying.getX();
+                this.y = flying.getY();
+                this.z = flying.getZ();
             }
 
             this.lastLastLocation = this.lastLocation;
             this.lastLocation = this.location;
-            this.location = new Location(data.getPlayer().getWorld(), x, y, z);
+            this.location = new Location(this.data.getPlayer().getWorld(), this.x, this.y, this.z);
 
             this.lastLastDeltaX = this.lastDeltaX;
             this.lastLastDeltaY = this.lastDeltaY;
@@ -121,22 +118,30 @@ public final class PositionTracker extends Tracker {
             {
                 this.teleported = false;
 
-                if (!(wrapper.isPos() && wrapper.isLook() && !wrapper.isOnGround())) break teleport;
+                if (this.data.getVersion().usesTeleportConfirm()) {
+                    if (!this.confirmedTeleport) break teleport;
+
+                    this.confirmedTeleport = false;
+                    this.teleported = true;
+                    this.ticksSinceTeleport.reset();
+
+                    break teleport;
+                }
+
+                if (!(flying.isMoving() && flying.isRotating() && !flying.isOnGround())) break teleport;
 
                 if (!this.teleportQueue.isEmpty()) {
                     final Teleport teleport = this.teleportQueue.peek();
 
-                    final Set<GPacketPlayServerPosition.PlayerTeleportFlags> flags = teleport.getFlags();
-
-                    final boolean x = flags.contains(GPacketPlayServerPosition.PlayerTeleportFlags.X)
+                    final boolean x = teleport.isRelativeX()
                             ? Math.abs((this.lastX + teleport.getX()) - this.x) < 1.0E-12
                             : teleport.getX() == this.x;
 
-                    final boolean y = flags.contains(GPacketPlayServerPosition.PlayerTeleportFlags.Y)
+                    final boolean y = teleport.isRelativeY()
                             ? Math.abs((this.lastY + teleport.getY()) - this.y) < 1.0E-12
                             : teleport.getY() == this.y;
 
-                    final boolean z = flags.contains(GPacketPlayServerPosition.PlayerTeleportFlags.Z)
+                    final boolean z = teleport.isRelativeZ()
                             ? Math.abs((this.lastZ + teleport.getZ()) - this.z) < 1.0E-12
                             : teleport.getZ() == this.z;
 
@@ -144,7 +149,7 @@ public final class PositionTracker extends Tracker {
                         this.teleported = true;
                         this.ticksSinceTeleport.reset();
 
-                        data.setTicks(data.getTicks() - 1);
+                        this.data.setTicks(this.data.getTicks() - 1);
 
                         this.teleportQueue.removeFirst();
                     }
@@ -153,21 +158,32 @@ public final class PositionTracker extends Tracker {
 
             this.handleCollisions();
 
-            data.setPositionUpdate(new PositionUpdate(this.x, this.y, this.z, this.lastX, this.lastY, this.lastZ,
+            this.data.setPositionUpdate(new PositionUpdate(this.x, this.y, this.z, this.lastX, this.lastY, this.lastZ,
                     this.deltaX, this.deltaY, this.deltaZ, this.lastDeltaX, this.lastDeltaY, this.lastDeltaZ,
                     this.onGround, this.lastOnGround, this.position, this.lastPosition));
-        } else if (packet instanceof PacketPlayServerPosition) {
-            final GPacketPlayServerPosition wrapper = ((GPacketPlayServerPosition) packet);
+        } else if (event instanceof PlayerTeleportEvent) {
+            final PlayerTeleportEvent teleport = ((PlayerTeleportEvent) event);
+            final Teleport entry = new Teleport(teleport.getX(), teleport.getY(), teleport.getZ(),
+                    teleport.isRelativeX(), teleport.isRelativeY(), teleport.isRelativeZ(), teleport.getTeleportId());
 
-            data.getConnectionTracker().confirm(() -> this.teleportQueue.add(
-                    new Teleport(wrapper.getX(), wrapper.getY(), wrapper.getZ(), wrapper.getFlags())));
+            if (this.data.getVersion().usesTeleportConfirm()) {
+                this.teleportQueue.add(entry);
+            } else {
+                this.data.getConnectionTracker().confirm(() -> this.teleportQueue.add(entry));
+            }
+        } else if (event instanceof TeleportConfirmEvent) {
+            final Teleport head = this.teleportQueue.peek();
+
+            if (head != null && head.getTeleportId() == ((TeleportConfirmEvent) event).getTeleportId()) {
+                this.teleportQueue.removeFirst();
+                this.confirmedTeleport = true;
+            }
         }
     }
 
     @Override
-    public void handlePost(final GPacket packet) {
-        if (packet instanceof PacketPlayClientFlying
-                && ((PacketPlayClientFlying) packet).isPos()) {
+    public void handlePost(final AcPacketEvent event) {
+        if (event instanceof FlyingEvent && ((FlyingEvent) event).isMoving()) {
             this.delayedFlyingTicks = 0;
         }
     }

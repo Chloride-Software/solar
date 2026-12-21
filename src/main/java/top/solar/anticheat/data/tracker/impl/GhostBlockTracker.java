@@ -1,13 +1,12 @@
 package top.solar.anticheat.data.tracker.impl;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientBlockPlace;
-import ac.artemis.packet.wrapper.client.PacketPlayClientFlying;
-import cc.ghast.packet.wrapper.bukkit.BlockPosition;
-import cc.ghast.packet.wrapper.packet.play.client.GPacketPlayClientBlockPlace;
+import top.solar.anticheat.core.event.AcPacketEvent;
+import top.solar.anticheat.core.event.packet.client.BlockPlaceEvent;
+import top.solar.anticheat.core.event.packet.client.FlyingEvent;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.data.tracker.Tracker;
 import top.solar.anticheat.exempt.ExemptType;
+import top.solar.anticheat.util.mcp.BlockPos;
 import top.solar.anticheat.util.type.EvictingMap;
 
 import java.util.Map;
@@ -16,7 +15,7 @@ import java.util.Map;
  * This is as basic as it gets this is just there to prevent any major bypass.
  */
 public class GhostBlockTracker extends Tracker {
-    private final Map<BlockPosition, Long> blockMap = new EvictingMap<>(10);
+    private final Map<BlockPos, Long> blockMap = new EvictingMap<>(10);
     private double buffer;
 
     public GhostBlockTracker(final PlayerData data) {
@@ -24,13 +23,13 @@ public class GhostBlockTracker extends Tracker {
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        if (packet instanceof PacketPlayClientFlying) {
-            if (data.getExemptTracker().isExempt(ExemptType.CHUNK)) return;
+    public void handle(final AcPacketEvent event) {
+        if (event instanceof FlyingEvent) {
+            if (this.data.getExemptTracker().isExempt(ExemptType.CHUNK)) return;
 
-            final boolean client = data.getPositionTracker().isOnGround();
-            final boolean server = data.getPositionTracker().isServerGround();
-            final boolean math = data.getPositionTracker().getY() % 0.015625D == 0.0D;
+            final boolean client = this.data.getPositionTracker().isOnGround();
+            final boolean server = this.data.getPositionTracker().isServerGround();
+            final boolean math = this.data.getPositionTracker().getY() % 0.015625D == 0.0D;
 
             handle:
             {
@@ -38,11 +37,11 @@ public class GhostBlockTracker extends Tracker {
 
                 boolean legit = false;
 
-                for (final BlockPosition position : this.blockMap.keySet()) {
-                    final boolean x = Math.floor(data.getPositionTracker().getX()) == position.getX();
+                for (final BlockPos position : this.blockMap.keySet()) {
+                    final boolean x = Math.floor(this.data.getPositionTracker().getX()) == position.getX();
                     // TODO: 9/7/23 fix artemis packet api insaneness
                     final boolean y = true;
-                    final boolean z = Math.floor(data.getPositionTracker().getZ()) == position.getZ();
+                    final boolean z = Math.floor(this.data.getPositionTracker().getZ()) == position.getZ();
 
                     legit |= x && y && z;
                 }
@@ -51,14 +50,14 @@ public class GhostBlockTracker extends Tracker {
             }
 
             if (this.buffer > 2) {
-                data.haram("Your blocks seems to be de-synced. Please rejoin.");
+                this.data.haram("Your blocks seems to be de-synced. Please rejoin.");
             }
 
             this.buffer = Math.max(this.buffer - 0.01D, 0.0D);
-        } else if (packet instanceof PacketPlayClientBlockPlace) {
-            final GPacketPlayClientBlockPlace wrapper = ((GPacketPlayClientBlockPlace) packet);
+        } else if (event instanceof BlockPlaceEvent) {
+            final BlockPlaceEvent place = ((BlockPlaceEvent) event);
 
-            this.blockMap.put(wrapper.getPosition(), packet.getTimestamp());
+            this.blockMap.put(new BlockPos(place.getX(), place.getY(), place.getZ()), event.getTimestamp());
         }
     }
 }

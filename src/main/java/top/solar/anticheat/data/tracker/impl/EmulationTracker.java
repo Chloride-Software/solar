@@ -1,8 +1,8 @@
 package top.solar.anticheat.data.tracker.impl;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientFlying;
 import lombok.Getter;
+import top.solar.anticheat.core.event.AcPacketEvent;
+import top.solar.anticheat.core.event.packet.client.FlyingEvent;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.data.tracker.Tracker;
 import top.solar.anticheat.util.math.OptiFineShitMath;
@@ -24,8 +24,8 @@ public final class EmulationTracker extends Tracker {
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        if (!(packet instanceof PacketPlayClientFlying)) return;
+    public void handle(final AcPacketEvent event) {
+        if (!(event instanceof FlyingEvent)) return;
 
         final Motion realMotion = new Motion(data.getPositionTracker().getDeltaX(), 0.0D, data.getPositionTracker().getDeltaZ());
 

@@ -1,7 +1,7 @@
 package top.solar.anticheat.processor.prechecks;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
+import top.solar.anticheat.core.event.AcPacketEvent;
 
 public interface PreProcessorCheck {
-    boolean handle(final GPacket packet);
+    boolean handle(final AcPacketEvent event);
 }

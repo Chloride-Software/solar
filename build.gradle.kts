@@ -23,13 +23,13 @@ repositories {
     maven("https://jitpack.io")
     maven("https://repo.aikar.co/content/groups/aikar/")
     maven("https://nexus.funkemunky.cc/content/repositories/releases/")
+    maven("https://repo.codemc.io/repository/maven-releases/")
 }
 
 dependencies {
     compileOnly("org.github.spigot:1.8.8:1.8.8")
 
-    implementation("com.github.artemisac.artemis-packet-api:api:2.0.0-beta-3")
-    implementation("com.github.artemisac.artemis-packet-api:spigot:2.0.0-beta-3")
+    implementation("com.github.retrooper:packetevents-spigot:2.14.0")
     implementation("co.aikar:acf-paper:0.5.1-SNAPSHOT")
     implementation("org.bstats:bstats-bukkit:3.1.0")
 }
@@ -37,14 +37,17 @@ dependencies {
 tasks.shadowJar {
     archiveFileName = "Solar.jar"
 
-    minimize()
+    minimize {
+        exclude(dependency("com.github.retrooper:.*:.*"))
+        exclude(dependency("io.github.retrooper:.*:.*"))
+        exclude(dependency("net.kyori:.*:.*"))
+    }
 
-    relocate("org.atteo.classindex", "top.solar.anticheat.libs.classindex")
     relocate("co.aikar", "top.solar.anticheat.libs.aikar")
     relocate("org.bstats", "top.solar.anticheat.libs.bstats")
-    relocate("ac.artemis.packet", "top.solar.anticheat.libs.artemis")
-    relocate("cc.ghast.packet", "top.solar.anticheat.libs.ghast")
-    relocate("com.github.steveice10.opennbt", "top.solar.anticheat.libs.opennbt")
+    relocate("com.github.retrooper.packetevents", "top.solar.anticheat.libs.packetevents.api")
+    relocate("io.github.retrooper.packetevents", "top.solar.anticheat.libs.packetevents.impl")
+    relocate("net.kyori", "top.solar.anticheat.libs.kyori")
 }
 
 tasks.build {

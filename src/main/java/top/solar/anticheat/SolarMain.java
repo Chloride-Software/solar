@@ -1,7 +1,5 @@
 package top.solar.anticheat;
 
-import cc.ghast.packet.PacketAPI;
-import cc.ghast.packet.PacketManager;
 import co.aikar.commands.PaperCommandManager;
 import lombok.Getter;
 import top.solar.anticheat.alert.AlertManager;
@@ -13,7 +11,11 @@ import top.solar.anticheat.command.impl.InfoCommand;
 import top.solar.anticheat.config.ConfigManager;
 import top.solar.anticheat.data.PlayerDataManager;
 import top.solar.anticheat.listener.bukkit.RegistrationListener;
-import top.solar.anticheat.listener.network.NetworkListener;
+import top.solar.anticheat.net.EventRouter;
+import top.solar.anticheat.net.LoggingSink;
+import top.solar.anticheat.net.NetworkService;
+import top.solar.anticheat.net.PacketEventsLifecycle;
+import top.solar.anticheat.net.PlayerEventSink;
 import top.solar.anticheat.util.registry.ServiceRegistry;
 import top.solar.anticheat.util.registry.ServiceRegistryImpl;
 import org.bstats.bukkit.Metrics;
@@ -21,6 +23,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Arrays;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 @Getter
@@ -40,6 +43,7 @@ public enum SolarMain {
     private CheckManager checkManager;
     private ConfigManager configManager;
     private AlertManager alertManager;
+    private NetworkService networkService;
 
     public static SolarMain get() {
         return INSTANCE;
@@ -70,11 +74,12 @@ public enum SolarMain {
         registerManagers();
         registerConfiguration();
         registerListeners();
-        registerPacketAPI();
+        registerPacketEvents();
         registerCommands();
     }
 
     public void end() {
+        this.terminatePacketEvents();
         terminateManagers();
     }
 
@@ -102,9 +107,34 @@ public enum SolarMain {
         Bukkit.getPluginManager().registerEvents(new RegistrationListener(), this.plugin);
     }
 
-    private void registerPacketAPI() {
-        PacketManager.INSTANCE.init(this.plugin);
-        PacketAPI.addListener(new NetworkListener());
+    private void registerPacketEvents() {
+        PacketEventsLifecycle.init();
+
+        final PlayerEventSink router = new EventRouter();
+        final PlayerEventSink sink;
+
+        if (Boolean.getBoolean("solar.net.debug")) {
+            final LoggingSink logging = new LoggingSink(this.logger);
+
+            sink = (playerId, event) -> {
+                logging.accept(playerId, event);
+                router.accept(playerId, event);
+            };
+        } else {
+            sink = router;
+        }
+
+        this.networkService = new NetworkService(sink, exception -> this.logger.log(Level.WARNING, "Failed to process packet", exception));
+        this.networkService.start();
+    }
+
+    private void terminatePacketEvents() {
+        if (this.networkService != null) {
+            this.networkService.stop();
+            this.networkService = null;
+        }
+
+        PacketEventsLifecycle.terminate();
     }
 
     private void registerCommands() {

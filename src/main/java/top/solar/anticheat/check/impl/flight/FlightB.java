@@ -6,7 +6,7 @@ import top.solar.anticheat.check.type.PositionCheck;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.exempt.ExemptType;
 import top.solar.anticheat.update.PositionUpdate;
-import org.bukkit.potion.PotionEffectType;
+import top.solar.anticheat.core.event.type.EffectType;
 
 /**
  * Check to detect invalid jump motion and unusual block placements that could indicate flight.
@@ -24,7 +24,7 @@ public final class FlightB extends Check implements PositionCheck {
 
         final double deltaY = update.getDeltaY();
 
-        final double modifierJump = data.getAttributeTracker().getPotionLevel(PotionEffectType.JUMP) * 0.1F;
+        final double modifierJump = data.getAttributeTracker().getPotionLevel(EffectType.JUMP_BOOST) * 0.1F;
         final double expectedJumpMotion = 0.42F + modifierJump;
 
         final double threshold = (this.isExempt(ExemptType.SLOW) ? 0.03D : 0.0) + 1.0E-6;

@@ -1,7 +1,7 @@
 package top.solar.anticheat.check.type;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
+import top.solar.anticheat.core.event.AcPacketEvent;
 
 public interface PacketCheck {
-    void handle(final GPacket packet);
+    void handle(final AcPacketEvent event);
 }

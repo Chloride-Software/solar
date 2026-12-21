@@ -1,13 +1,13 @@
 package top.solar.anticheat.check.impl.interact;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientUseEntity;
-import cc.ghast.packet.wrapper.mc.PlayerEnums;
-import cc.ghast.packet.wrapper.packet.play.client.GPacketPlayClientUseEntity;
 import top.solar.anticheat.check.Check;
 import top.solar.anticheat.check.api.annotations.CheckManifest;
 import top.solar.anticheat.check.type.PacketCheck;
+import top.solar.anticheat.core.event.AcPacketEvent;
 import top.solar.anticheat.data.PlayerData;
+import top.solar.anticheat.version.ProtocolSupport;
+import top.solar.anticheat.core.event.packet.client.UseEntityEvent;
+import top.solar.anticheat.core.event.type.UseAction;
 
 @CheckManifest(name = "Interact", type = "A", description = "Checks for hitting whilst placing.")
 public final class InteractA extends Check implements PacketCheck {
@@ -16,12 +16,10 @@ public final class InteractA extends Check implements PacketCheck {
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        if (packet instanceof PacketPlayClientUseEntity) {
-            final GPacketPlayClientUseEntity wrapper = ((GPacketPlayClientUseEntity) packet);
-
-            final boolean place = data.getActionTracker().isPlacing();
-            final boolean attack = wrapper.getType() == PlayerEnums.UseType.ATTACK;
+    public void handle(final AcPacketEvent event) {
+        if (event instanceof UseEntityEvent) {
+            final boolean place = this.data.getActionTracker().isPlacing();
+            final boolean attack = ((UseEntityEvent) event).getAction() == UseAction.ATTACK;
 
             if (place && attack) this.fail();
         }

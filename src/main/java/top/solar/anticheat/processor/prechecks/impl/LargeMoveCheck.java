@@ -1,22 +1,19 @@
 package top.solar.anticheat.processor.prechecks.impl;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientFlying;
-import ac.artemis.packet.wrapper.client.PacketPlayClientPosition;
+import top.solar.anticheat.core.event.AcPacketEvent;
+import top.solar.anticheat.core.event.packet.client.FlyingEvent;
 import top.solar.anticheat.processor.prechecks.PreProcessorCheck;
 
 public final class LargeMoveCheck implements PreProcessorCheck {
     @Override
-    public boolean handle(final GPacket packet) {
-        if (packet instanceof PacketPlayClientFlying) {
-            final PacketPlayClientFlying wrapper = ((PacketPlayClientFlying) packet);
+    public boolean handle(final AcPacketEvent event) {
+        if (event instanceof FlyingEvent) {
+            final FlyingEvent flying = ((FlyingEvent) event);
 
-            if (wrapper.isPos()) {
-                final PacketPlayClientPosition position = ((PacketPlayClientPosition) wrapper);
-
-                final double x = position.getX();
-                final double y = position.getY();
-                final double z = position.getZ();
+            if (flying.isMoving()) {
+                final double x = flying.getX();
+                final double y = flying.getY();
+                final double z = flying.getZ();
 
                 return Math.abs(x) >= 3.0E7
                         || Math.abs(y) >= 3.0E7

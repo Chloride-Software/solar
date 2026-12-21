@@ -6,7 +6,7 @@ import top.solar.anticheat.check.type.PositionCheck;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.exempt.ExemptType;
 import top.solar.anticheat.update.PositionUpdate;
-import org.bukkit.potion.PotionEffectType;
+import top.solar.anticheat.core.event.type.EffectType;
 
 @CheckManifest(name = "Velocity", type = "B", description = "Checks for vertical velocity modifications.")
 public final class VelocityB extends Check implements PositionCheck {
@@ -18,7 +18,7 @@ public final class VelocityB extends Check implements PositionCheck {
     public void handle(final PositionUpdate update) {
         if (data.getVelocityTracker().getTicksSinceVelocity() != 1) return;
 
-        final float expectedJumpMotion = 0.42F + (data.getAttributeTracker().getPotionLevel(PotionEffectType.JUMP) * 0.1F);
+        final float expectedJumpMotion = 0.42F + (data.getAttributeTracker().getPotionLevel(EffectType.JUMP_BOOST) * 0.1F);
 
         final double deltaY = data.getPositionTracker().getDeltaY();
         final double velocityY = data.getVelocityTracker().getVelocity().getY();

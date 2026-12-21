@@ -1,15 +1,15 @@
 package top.solar.anticheat.check.impl.aura;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientArmAnimation;
-import ac.artemis.packet.wrapper.client.PacketPlayClientFlying;
-import ac.artemis.packet.wrapper.client.PacketPlayClientUseEntity;
-import cc.ghast.packet.wrapper.mc.PlayerEnums;
-import cc.ghast.packet.wrapper.packet.play.client.GPacketPlayClientUseEntity;
 import top.solar.anticheat.check.Check;
 import top.solar.anticheat.check.api.annotations.CheckManifest;
 import top.solar.anticheat.check.type.PacketCheck;
+import top.solar.anticheat.core.event.AcPacketEvent;
 import top.solar.anticheat.data.PlayerData;
+import top.solar.anticheat.version.ProtocolSupport;
+import top.solar.anticheat.core.event.packet.client.FlyingEvent;
+import top.solar.anticheat.core.event.packet.client.SwingEvent;
+import top.solar.anticheat.core.event.packet.client.UseEntityEvent;
+import top.solar.anticheat.core.event.type.UseAction;
 
 @CheckManifest(name = "Aura", type = "C", description = "Checks for no swing.", threshold = 1)
 public class AuraC extends Check implements PacketCheck {
@@ -20,16 +20,14 @@ public class AuraC extends Check implements PacketCheck {
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        if (packet instanceof PacketPlayClientUseEntity) {
-            final GPacketPlayClientUseEntity wrapper = ((GPacketPlayClientUseEntity) packet);
-
-            if (wrapper.getType() == PlayerEnums.UseType.ATTACK && !this.swung) {
+    public void handle(final AcPacketEvent event) {
+        if (event instanceof UseEntityEvent) {
+            if (((UseEntityEvent) event).getAction() == UseAction.ATTACK && !this.swung) {
                 this.fail();
             }
-        } else if (packet instanceof PacketPlayClientArmAnimation) {
+        } else if (event instanceof SwingEvent) {
             this.swung = true;
-        } else if (packet instanceof PacketPlayClientFlying) {
+        } else if (event instanceof FlyingEvent) {
             this.swung = false;
         }
     }

@@ -1,7 +1,7 @@
 package top.solar.anticheat.processor.impl;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
 import top.solar.anticheat.check.type.PacketCheck;
+import top.solar.anticheat.core.event.AcPacketEvent;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.processor.PacketProcessor;
 
@@ -11,13 +11,13 @@ public final class OutgoingPacketProcessor extends PacketProcessor {
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        this.handleProcessors(packet, false);
+    public void handle(final AcPacketEvent event) {
+        this.handleProcessors(event, false);
 
-        for (final PacketCheck packetCheck : data.getPacketChecks()) {
-            packetCheck.handle(packet);
+        for (final PacketCheck packetCheck : this.data.getPacketChecks()) {
+            packetCheck.handle(event);
         }
 
-        this.handleProcessors(packet, true);
+        this.handleProcessors(event, true);
     }
 }

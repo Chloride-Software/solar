@@ -1,62 +1,63 @@
 package top.solar.anticheat.data.tracker.impl;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import cc.ghast.packet.wrapper.packet.play.server.GPacketPlayServerEntityEffect;
-import cc.ghast.packet.wrapper.packet.play.server.GPacketPlayServerEntityEffectRemove;
-import cc.ghast.packet.wrapper.packet.play.server.GPacketPlayServerUpdateAttributes;
 import lombok.Getter;
+import top.solar.anticheat.core.event.AcPacketEvent;
+import top.solar.anticheat.core.event.packet.server.AttributeSnapshot;
+import top.solar.anticheat.core.event.packet.server.EntityEffectEvent;
+import top.solar.anticheat.core.event.packet.server.RemoveEntityEffectEvent;
+import top.solar.anticheat.core.event.packet.server.UpdateAttributesEvent;
+import top.solar.anticheat.core.event.type.EffectType;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.data.tracker.Tracker;
-import org.bukkit.potion.PotionEffectType;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
 @Getter
 public final class AttributeTracker extends Tracker {
-    private final Map<PotionEffectType, Integer> potions = new HashMap<>();
+    private final Map<EffectType, Integer> potions = new EnumMap<>(EffectType.class);
 
-    private List<GPacketPlayServerUpdateAttributes.Snapshot> attributes = new ArrayList<>();
+    private List<AttributeSnapshot> attributes = new ArrayList<>();
 
     public AttributeTracker(final PlayerData data) {
         super(data);
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        if (packet instanceof GPacketPlayServerEntityEffect) {
-            final GPacketPlayServerEntityEffect wrapper = ((GPacketPlayServerEntityEffect) packet);
+    public void handle(final AcPacketEvent event) {
+        if (event instanceof EntityEffectEvent) {
+            final EntityEffectEvent effect = ((EntityEffectEvent) event);
 
-            if (wrapper.getEntityId() == data.getPlayer().getEntityId()) {
-                final PotionEffectType type = PotionEffectType.getById(wrapper.getEffectId());
-                final int amplifier = wrapper.getAmplifier();
+            if (effect.getEntityId() == this.data.getPlayer().getEntityId()) {
+                final EffectType type = EffectType.fromKey(effect.getEffect());
+                final int amplifier = effect.getAmplifier();
 
-                data.getConnectionTracker().confirm(() -> this.potions.put(type, amplifier + 1));
+                this.data.getConnectionTracker().confirm(() -> this.potions.put(type, amplifier + 1));
             }
-        } else if (packet instanceof GPacketPlayServerEntityEffectRemove) {
-            final GPacketPlayServerEntityEffectRemove wrapper = ((GPacketPlayServerEntityEffectRemove) packet);
+        } else if (event instanceof RemoveEntityEffectEvent) {
+            final RemoveEntityEffectEvent effect = ((RemoveEntityEffectEvent) event);
 
-            if (wrapper.getEntityId() == data.getPlayer().getEntityId()) {
-                final PotionEffectType type = PotionEffectType.getById(wrapper.getEffectId());
+            if (effect.getEntityId() == this.data.getPlayer().getEntityId()) {
+                final EffectType type = EffectType.fromKey(effect.getEffect());
 
-                data.getConnectionTracker().confirm(() -> this.potions.remove(type));
+                this.data.getConnectionTracker().confirm(() -> this.potions.remove(type));
             }
-        } else if (packet instanceof GPacketPlayServerUpdateAttributes) {
-            final GPacketPlayServerUpdateAttributes wrapper = ((GPacketPlayServerUpdateAttributes) packet);
+        } else if (event instanceof UpdateAttributesEvent) {
+            final UpdateAttributesEvent update = ((UpdateAttributesEvent) event);
 
-            if (wrapper.getEntityId() == data.getPlayer().getEntityId()) {
-                data.getConnectionTracker().confirm(() -> this.attributes = wrapper.getAttributes());
+            if (update.getEntityId() == this.data.getPlayer().getEntityId()) {
+                this.data.getConnectionTracker().confirm(() -> this.attributes = update.getAttributes());
             }
         }
     }
 
-    public int getPotionLevel(final PotionEffectType type) {
+    public int getPotionLevel(final EffectType type) {
         return this.potions.getOrDefault(type, 0);
     }
 
-    public boolean hasPotion(final PotionEffectType type) {
+    public boolean hasPotion(final EffectType type) {
         return this.potions.containsKey(type);
     }
 }

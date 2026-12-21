@@ -1,13 +1,16 @@
 package top.solar.anticheat.check.impl.hitbox;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientFlying;
-import ac.artemis.packet.wrapper.client.PacketPlayClientUseEntity;
-import cc.ghast.packet.wrapper.mc.PlayerEnums;
-import cc.ghast.packet.wrapper.packet.play.client.GPacketPlayClientUseEntity;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
 import top.solar.anticheat.check.Check;
 import top.solar.anticheat.check.api.annotations.CheckManifest;
 import top.solar.anticheat.check.type.PacketCheck;
+import top.solar.anticheat.core.event.AcPacketEvent;
+import top.solar.anticheat.core.event.packet.client.FlyingEvent;
+import top.solar.anticheat.core.event.packet.client.UseEntityEvent;
+import top.solar.anticheat.core.event.type.UseAction;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.exempt.ExemptType;
 import top.solar.anticheat.util.mcp.AxisAlignedBB;
@@ -15,9 +18,6 @@ import top.solar.anticheat.util.mcp.MathHelper;
 import top.solar.anticheat.util.mcp.MovingObjectPosition;
 import top.solar.anticheat.util.mcp.Vec3;
 import top.solar.anticheat.util.player.TrackerEntity;
-import org.bukkit.GameMode;
-import org.bukkit.Location;
-import org.bukkit.entity.Player;
 
 @CheckManifest(name = "Hitbox", type = "A", description = "Detects any reach or hitbox modifications.")
 public final class HitboxA extends Check implements PacketCheck {
@@ -30,8 +30,8 @@ public final class HitboxA extends Check implements PacketCheck {
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        if (packet instanceof PacketPlayClientFlying && this.target != null) {
+    public void handle(final AcPacketEvent event) {
+        if (event instanceof FlyingEvent && this.target != null) {
             boolean intersection = false;
 
             final double targetX = this.target.getPosX();
@@ -48,9 +48,9 @@ public final class HitboxA extends Check implements PacketCheck {
             for (final boolean rotation : BOOLEANS) {
                 for (final boolean sneak : BOOLEANS) {
                     final float yaw = rotation
-                            ? data.getRotationTracker().getYaw()
-                            : data.getRotationTracker().getLastYaw();
-                    final float pitch = data.getRotationTracker().getPitch();
+                            ? this.data.getRotationTracker().getYaw()
+                            : this.data.getRotationTracker().getLastYaw();
+                    final float pitch = this.data.getRotationTracker().getPitch();
 
                     final MovingObjectPosition result = this.rayCast(yaw, pitch, sneak, boundingBox);
 
@@ -58,11 +58,12 @@ public final class HitboxA extends Check implements PacketCheck {
                 }
             }
 
-            final Player target = (Player) data.getActionTracker().getTarget();
+            final Player targetPlayer = this.target.getUuid() == null ? null : Bukkit.getPlayer(this.target.getUuid());
 
-            final boolean exempt = data.getPlayer().getGameMode() == GameMode.CREATIVE
-                    || target.isInsideVehicle()
-                    || target.isSleeping();
+            final boolean exempt = this.data.getPlayer().getGameMode() == GameMode.CREATIVE
+                    || targetPlayer == null
+                    || targetPlayer.isInsideVehicle()
+                    || targetPlayer.isSleeping();
 
             if (!intersection && !exempt) {
                 if (this.buffer.increase() > 2) {
@@ -73,18 +74,18 @@ public final class HitboxA extends Check implements PacketCheck {
             }
 
             this.target = null;
-        } else if (packet instanceof PacketPlayClientUseEntity) {
-            final GPacketPlayClientUseEntity wrapper = ((GPacketPlayClientUseEntity) packet);
+        } else if (event instanceof UseEntityEvent) {
+            final UseEntityEvent use = ((UseEntityEvent) event);
 
-            if (wrapper.getType() == PlayerEnums.UseType.ATTACK) {
-                this.target = data.getEntityTracker().getTrackerMap()
-                        .get(wrapper.getEntityId());
+            if (use.getAction() == UseAction.ATTACK) {
+                this.target = this.data.getEntityTracker().getTrackerMap()
+                        .get(use.getEntityId());
             }
         }
     }
 
     private MovingObjectPosition rayCast(final float yaw, final float pitch, final boolean sneak, final AxisAlignedBB bb) {
-        final Location position = data.getPositionTracker().getLastLocation();
+        final Location position = this.data.getPositionTracker().getLastLocation();
 
         final double lastX = position.getX();
         final double lastY = position.getY();
@@ -109,7 +110,7 @@ public final class HitboxA extends Check implements PacketCheck {
     public float getEyeHeight(final boolean sneak) {
         float f2 = 1.62F;
 
-        if (data.getPlayer().isSleeping()) {
+        if (this.data.getPlayer().isSleeping()) {
             f2 = 0.2F;
         }
 

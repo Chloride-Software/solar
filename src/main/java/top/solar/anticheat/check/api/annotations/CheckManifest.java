@@ -1,6 +1,7 @@
 package top.solar.anticheat.check.api.annotations;
 
 import top.solar.anticheat.check.api.enums.CheckState;
+import top.solar.anticheat.version.ProtocolSupport;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -24,4 +25,6 @@ public @interface CheckManifest {
     int threshold() default 20;
 
     int maxBuffer() default Integer.MAX_VALUE;
+
+    ProtocolSupport support() default ProtocolSupport.LEGACY;
 }

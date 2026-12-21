@@ -1,23 +1,24 @@
 package top.solar.anticheat.data.tracker.impl;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientFlying;
-import cc.ghast.packet.wrapper.mc.PlayerEnums;
-import cc.ghast.packet.wrapper.packet.play.client.GPacketPlayClientBlockDig;
-import cc.ghast.packet.wrapper.packet.play.client.GPacketPlayClientBlockPlace;
-import cc.ghast.packet.wrapper.packet.play.client.GPacketPlayClientEntityAction;
-import cc.ghast.packet.wrapper.packet.play.client.GPacketPlayClientUseEntity;
 import lombok.Getter;
+import top.solar.anticheat.core.event.AcPacketEvent;
+import top.solar.anticheat.core.event.packet.client.BlockDigEvent;
+import top.solar.anticheat.core.event.packet.client.BlockPlaceEvent;
+import top.solar.anticheat.core.event.packet.client.EntityActionEvent;
+import top.solar.anticheat.core.event.packet.client.FlyingEvent;
+import top.solar.anticheat.core.event.packet.client.UseEntityEvent;
+import top.solar.anticheat.core.event.packet.client.UseItemEvent;
+import top.solar.anticheat.core.event.type.DigAction;
+import top.solar.anticheat.core.event.type.UseAction;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.data.tracker.Tracker;
 import top.solar.anticheat.util.player.TickTimer;
-import org.bukkit.craftbukkit.v1_8_R3.CraftWorld;
-import org.bukkit.entity.Entity;
+import top.solar.anticheat.util.player.TrackerEntity;
 
 @Getter
 public final class ActionTracker extends Tracker {
-    private final TickTimer attackTimer = new TickTimer(data);
-    private Entity target;
+    private final TickTimer attackTimer = new TickTimer(this.data);
+    private TrackerEntity target;
     private boolean sprinting, lastSprinting, sneaking, lastSneaking;
     private int hits;
 
@@ -28,11 +29,9 @@ public final class ActionTracker extends Tracker {
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        if (packet instanceof GPacketPlayClientEntityAction) {
-            final GPacketPlayClientEntityAction wrapper = ((GPacketPlayClientEntityAction) packet);
-
-            switch (wrapper.getAction()) {
+    public void handle(final AcPacketEvent event) {
+        if (event instanceof EntityActionEvent) {
+            switch (((EntityActionEvent) event).getAction()) {
                 case START_SPRINTING: {
                     this.sprinting = true;
                     break;
@@ -52,45 +51,36 @@ public final class ActionTracker extends Tracker {
                     this.sneaking = false;
                     break;
                 }
-            }
-        } else if (packet instanceof GPacketPlayClientUseEntity) {
-            final GPacketPlayClientUseEntity wrapper = ((GPacketPlayClientUseEntity) packet);
 
-            if (wrapper.getType() == PlayerEnums.UseType.ATTACK) {
-                this.attackTimer.reset();
-                ++this.hits;
-
-                final net.minecraft.server.v1_8_R3.Entity target = ((CraftWorld) data.getPlayer().getWorld())
-                        .getHandle().a(wrapper.getEntityId());
-
-                if (target != null) {
-                    this.target = target.getBukkitEntity();
-                } else {
-                    this.target = null;
-                }
-            }
-        } else if (packet instanceof GPacketPlayClientBlockPlace) {
-            if (data.getPlayer().getItemInHand().toString().contains("SWORD")) this.blocking = true;
-
-
-            this.placing = true;
-        } else if (packet instanceof GPacketPlayClientBlockDig) {
-            final GPacketPlayClientBlockDig wrapper = ((GPacketPlayClientBlockDig) packet);
-
-            switch (wrapper.getType()) {
-                case RELEASE_USE_ITEM: {
-                    this.blocking = false;
+                default: {
                     break;
                 }
             }
-        } else if (packet instanceof PacketPlayClientFlying) {
-            if (!data.getPlayer().getItemInHand().toString().contains("SWORD")) this.blocking = false;
+        } else if (event instanceof UseEntityEvent) {
+            final UseEntityEvent use = ((UseEntityEvent) event);
+
+            if (use.getAction() == UseAction.ATTACK) {
+                this.attackTimer.reset();
+                ++this.hits;
+
+                this.target = this.data.getEntityTracker().getTrackerMap().get(use.getEntityId());
+            }
+        } else if (event instanceof BlockPlaceEvent || event instanceof UseItemEvent) {
+            if (this.holdingSword()) this.blocking = true;
+
+            this.placing = true;
+        } else if (event instanceof BlockDigEvent) {
+            if (((BlockDigEvent) event).getAction() == DigAction.RELEASE_USE_ITEM) {
+                this.blocking = false;
+            }
+        } else if (event instanceof FlyingEvent) {
+            if (!this.holdingSword()) this.blocking = false;
         }
     }
 
     @Override
-    public void handlePost(final GPacket packet) {
-        if (packet instanceof PacketPlayClientFlying) {
+    public void handlePost(final AcPacketEvent event) {
+        if (event instanceof FlyingEvent) {
             this.lastSneaking = this.sneaking;
             this.lastSprinting = this.sprinting;
 
@@ -98,5 +88,9 @@ public final class ActionTracker extends Tracker {
 
             this.hits = 0;
         }
+    }
+
+    private boolean holdingSword() {
+        return this.data.getPlayer().getItemInHand().toString().contains("SWORD");
     }
 }

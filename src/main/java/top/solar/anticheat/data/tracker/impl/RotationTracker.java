@@ -1,9 +1,8 @@
 package top.solar.anticheat.data.tracker.impl;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientFlying;
-import ac.artemis.packet.wrapper.client.PacketPlayClientLook;
 import lombok.Getter;
+import top.solar.anticheat.core.event.AcPacketEvent;
+import top.solar.anticheat.core.event.packet.client.FlyingEvent;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.data.tracker.Tracker;
 import top.solar.anticheat.update.RotationUpdate;
@@ -33,38 +32,38 @@ public final class RotationTracker extends Tracker {
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        if (packet instanceof PacketPlayClientFlying) {
+    public void handle(final AcPacketEvent event) {
+        if (event instanceof FlyingEvent) {
+            final FlyingEvent flying = ((FlyingEvent) event);
+
             this.lastYaw = this.yaw;
             this.lastPitch = this.pitch;
 
-            if (packet instanceof PacketPlayClientLook) {
-                final PacketPlayClientLook look = ((PacketPlayClientLook) packet);
-
-                this.yaw = look.getYaw();
-                this.pitch = look.getPitch();
+            if (flying.isRotating()) {
+                this.yaw = flying.getYaw();
+                this.pitch = flying.getPitch();
             }
 
-            this.lastDeltaYaw = deltaYaw;
-            this.lastDeltaPitch = deltaPitch;
+            this.lastDeltaYaw = this.deltaYaw;
+            this.lastDeltaPitch = this.deltaPitch;
 
-            this.deltaYaw = Math.abs(this.yaw - lastYaw);
-            this.deltaPitch = Math.abs(this.pitch - lastPitch);
+            this.deltaYaw = Math.abs(this.yaw - this.lastYaw);
+            this.deltaPitch = Math.abs(this.pitch - this.lastPitch);
 
-            this.yawAccel = Math.abs(this.deltaYaw - lastDeltaYaw);
-            this.pitchAccel = Math.abs(this.deltaPitch - lastDeltaPitch);
+            this.yawAccel = Math.abs(this.deltaYaw - this.lastDeltaYaw);
+            this.pitchAccel = Math.abs(this.deltaPitch - this.lastDeltaPitch);
 
-            this.absGcdYaw = getGcd((long) Math.abs(deltaYaw), (long) Math.abs(lastDeltaYaw));
-            this.absGcdPitch = getGcd((long) Math.abs(deltaPitch), (long) Math.abs(lastDeltaPitch));
+            this.absGcdYaw = this.getGcd((long) Math.abs(this.deltaYaw), (long) Math.abs(this.lastDeltaYaw));
+            this.absGcdPitch = this.getGcd((long) Math.abs(this.deltaPitch), (long) Math.abs(this.lastDeltaPitch));
 
-            processSensitivity();
+            this.processSensitivity();
 
-            if (packet instanceof PacketPlayClientLook) {
-                divisorX = this.getRotationGcd(this.deltaPitch, this.lastDeltaPitch);
-                divisorY = this.getRotationGcd(this.deltaYaw, this.lastDeltaYaw);
+            if (flying.isRotating()) {
+                this.divisorX = this.getRotationGcd(this.deltaPitch, this.lastDeltaPitch);
+                this.divisorY = this.getRotationGcd(this.deltaYaw, this.lastDeltaYaw);
             }
 
-            data.setRotationUpdate(new RotationUpdate(this.yaw, this.pitch, this.lastYaw, this.lastPitch, this.deltaYaw,
+            this.data.setRotationUpdate(new RotationUpdate(this.yaw, this.pitch, this.lastYaw, this.lastPitch, this.deltaYaw,
                     this.deltaPitch, this.lastDeltaYaw, this.lastDeltaPitch, this.yawAccel, this.pitchAccel, this.absGcdPitch, this.absGcdYaw));
         }
     }

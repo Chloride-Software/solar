@@ -6,6 +6,8 @@ import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.command.AntiHaxermanCommand;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.data.PlayerDataManager;
+import top.solar.anticheat.util.player.TrackerEntity;
+import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -24,11 +26,14 @@ public class InfoCommand extends AntiHaxermanCommand {
 
         final String lastTransaction = new SimpleDateFormat("hh:mm:ss:ms aaa")
                 .format(data.getConnectionTracker().getLastTransaction());
-        final String lastEntity = data.getActionTracker().getTarget() == null
-                ? "None" : data.getActionTracker().getTarget().getName();
+        final TrackerEntity target = data.getActionTracker().getTarget();
+        final Player targetPlayer = target == null || target.getUuid() == null ? null : Bukkit.getPlayer(target.getUuid());
+        final String lastEntity = target == null ? "None"
+                : targetPlayer == null ? "#" + target.getEntityId() : targetPlayer.getName();
 
         final List<String> message = Arrays.asList(
                 "&cInformation for &f" + player.getName() + "&c:",
+                " &f- &cClient Version: &7" + data.getVersion().getClient().getReleaseName(),
                 " &f- &cEnabled Checks: &7" + data.getChecks().size(),
                 " &f- &cTracked Entities: &7" + data.getEntityTracker().getTrackerMap().size(),
                 " &f- &cLast Transaction Received: &7" + lastTransaction,

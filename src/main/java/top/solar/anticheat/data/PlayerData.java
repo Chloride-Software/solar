@@ -1,7 +1,9 @@
 package top.solar.anticheat.data;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import cc.ghast.packet.PacketAPI;
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.protocol.player.ClientVersion;
+import com.github.retrooper.packetevents.protocol.player.User;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import lombok.Getter;
 import lombok.Setter;
 import top.solar.anticheat.SolarMain;
@@ -17,6 +19,7 @@ import top.solar.anticheat.processor.impl.IncomingPacketProcessor;
 import top.solar.anticheat.processor.impl.OutgoingPacketProcessor;
 import top.solar.anticheat.update.PositionUpdate;
 import top.solar.anticheat.update.RotationUpdate;
+import top.solar.anticheat.version.VersionProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -29,6 +32,7 @@ import java.util.stream.Collectors;
 public final class PlayerData {
     private final Player player;
     private final UUID uuid;
+    private final VersionProfile version;
 
     private final IncomingPacketProcessor incomingPacketProcessor;
     private final OutgoingPacketProcessor outgoingPacketProcessor;
@@ -61,6 +65,10 @@ public final class PlayerData {
     public PlayerData(final Player player) {
         this.player = player;
         this.uuid = player.getUniqueId();
+
+        final User user = PacketEvents.getAPI().getPlayerManager().getUser(player);
+        this.version = new VersionProfile(user == null ? ClientVersion.UNKNOWN : user.getClientVersion(),
+                PacketEvents.getAPI().getServerManager().getVersion());
 
         this.incomingPacketProcessor = new IncomingPacketProcessor(this);
         this.outgoingPacketProcessor = new OutgoingPacketProcessor(this);
@@ -107,9 +115,9 @@ public final class PlayerData {
         Bukkit.getScheduler().runTask(SolarMain.get().getPlugin(), () -> this.player.kickPlayer(reason));
     }
 
-    public void send(final GPacket packet) {
+    public void send(final PacketWrapper<?> packet) {
         try {
-            PacketAPI.sendPacket(this.player, packet);
+            PacketEvents.getAPI().getPlayerManager().sendPacket(this.player, packet);
         } catch (final Throwable ignored) {
             // vodka coding LLC I feel funny
         }

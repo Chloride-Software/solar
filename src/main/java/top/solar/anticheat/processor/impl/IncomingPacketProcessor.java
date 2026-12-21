@@ -1,10 +1,10 @@
 package top.solar.anticheat.processor.impl;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientFlying;
 import top.solar.anticheat.check.type.PacketCheck;
 import top.solar.anticheat.check.type.PositionCheck;
 import top.solar.anticheat.check.type.RotationCheck;
+import top.solar.anticheat.core.event.AcPacketEvent;
+import top.solar.anticheat.core.event.packet.client.FlyingEvent;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.processor.PacketProcessor;
 import top.solar.anticheat.processor.prechecks.PreProcessorManager;
@@ -15,40 +15,40 @@ public final class IncomingPacketProcessor extends PacketProcessor {
     }
 
     @Override
-    public void handle(final GPacket packet) {
+    public void handle(final AcPacketEvent event) {
         for (final PreProcessorManager check : PreProcessorManager.values()) {
-            if (check.getPrevention().handle(packet)) {
-                data.haram();
-                packet.setCancelled(true);
+            if (check.getPrevention().handle(event)) {
+                this.data.haram();
+                event.cancel();
 
                 return;
             }
         }
 
-        if (packet instanceof PacketPlayClientFlying) {
-            data.updateTicks();
+        final boolean flying = event instanceof FlyingEvent;
+
+        if (flying) {
+            this.data.updateTicks();
         }
 
-        this.handleProcessors(packet, false);
+        this.handleProcessors(event, false);
 
-        for (final PacketCheck packetCheck : data.getPacketChecks()) {
-            packetCheck.handle(packet);
+        for (final PacketCheck packetCheck : this.data.getPacketChecks()) {
+            packetCheck.handle(event);
         }
 
-        if (packet instanceof PacketPlayClientFlying) {
-            final PacketPlayClientFlying wrapper = ((PacketPlayClientFlying) packet);
-
-            for (final PositionCheck positionCheck : data.getPositionChecks()) {
-                positionCheck.handle(data.getPositionUpdate());
+        if (flying) {
+            for (final PositionCheck positionCheck : this.data.getPositionChecks()) {
+                positionCheck.handle(this.data.getPositionUpdate());
             }
 
-            if (wrapper.isLook()) {
-                for (final RotationCheck rotationCheck : data.getRotationChecks()) {
-                    rotationCheck.handle(data.getRotationUpdate());
+            if (((FlyingEvent) event).isRotating()) {
+                for (final RotationCheck rotationCheck : this.data.getRotationChecks()) {
+                    rotationCheck.handle(this.data.getRotationUpdate());
                 }
             }
         }
 
-        this.handleProcessors(packet, true);
+        this.handleProcessors(event, true);
     }
 }

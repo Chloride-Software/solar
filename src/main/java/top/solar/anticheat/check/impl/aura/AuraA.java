@@ -1,14 +1,14 @@
 package top.solar.anticheat.check.impl.aura;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientFlying;
-import ac.artemis.packet.wrapper.client.PacketPlayClientUseEntity;
-import cc.ghast.packet.wrapper.mc.PlayerEnums;
-import cc.ghast.packet.wrapper.packet.play.client.GPacketPlayClientUseEntity;
 import top.solar.anticheat.check.Check;
 import top.solar.anticheat.check.api.annotations.CheckManifest;
 import top.solar.anticheat.check.type.PacketCheck;
+import top.solar.anticheat.core.event.AcPacketEvent;
 import top.solar.anticheat.data.PlayerData;
+import top.solar.anticheat.version.ProtocolSupport;
+import top.solar.anticheat.core.event.packet.client.FlyingEvent;
+import top.solar.anticheat.core.event.packet.client.UseEntityEvent;
+import top.solar.anticheat.core.event.type.UseAction;
 
 /**
  * Check to detect players attacking multiple entities in a single tick, indicating multi aura-like behavior.
@@ -25,12 +25,12 @@ public final class AuraA extends Check implements PacketCheck {
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        if (packet instanceof PacketPlayClientUseEntity) {
-            final GPacketPlayClientUseEntity wrapper = ((GPacketPlayClientUseEntity) packet);
+    public void handle(final AcPacketEvent event) {
+        if (event instanceof UseEntityEvent) {
+            final UseEntityEvent use = ((UseEntityEvent) event);
 
-            if (wrapper.getType() == PlayerEnums.UseType.ATTACK) {
-                final int target = wrapper.getEntityId();
+            if (use.getAction() == UseAction.ATTACK) {
+                final int target = use.getEntityId();
 
                 // If the target entity is different from the last attacked entity and multiple attacks have occurred.
                 if (target != this.lastTarget && ++this.attacks > 1) {
@@ -39,7 +39,7 @@ public final class AuraA extends Check implements PacketCheck {
 
                 this.lastTarget = target;
             }
-        } else if (packet instanceof PacketPlayClientFlying) {
+        } else if (event instanceof FlyingEvent) {
             // Reset attack count when the player is flying (tick changes).
             this.attacks = 0;
         }

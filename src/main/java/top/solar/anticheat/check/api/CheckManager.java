@@ -3,10 +3,10 @@ package top.solar.anticheat.check.api;
 import lombok.Getter;
 import lombok.SneakyThrows;
 import top.solar.anticheat.check.Check;
+import top.solar.anticheat.check.api.annotations.CheckManifest;
 import top.solar.anticheat.check.impl.aim.AimA;
 import top.solar.anticheat.check.impl.aim.AimB;
 import top.solar.anticheat.check.impl.aura.AuraA;
-import top.solar.anticheat.check.impl.aura.AuraB;
 import top.solar.anticheat.check.impl.aura.AuraC;
 import top.solar.anticheat.check.impl.autoclicker.AutoClickerA;
 import top.solar.anticheat.check.impl.flight.FlightA;
@@ -41,7 +41,6 @@ public final class CheckManager {
         this.checks.add(AimB.class);
 
         this.checks.add(AuraA.class);
-        this.checks.add(AuraB.class);
         this.checks.add(AuraC.class);
 
         this.checks.add(AutoClickerA.class);
@@ -85,6 +84,12 @@ public final class CheckManager {
         final List<Check> checkList = new ArrayList<>();
 
         for (final Class<?> check : this.checks) {
+            final CheckManifest manifest = check.getAnnotation(CheckManifest.class);
+
+            if (manifest != null && !data.getVersion().supports(manifest.support())) {
+                continue;
+            }
+
             checkList.add((Check) check.getConstructor(PlayerData.class).newInstance(data));
         }
 

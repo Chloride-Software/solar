@@ -1,21 +1,18 @@
 package top.solar.anticheat.processor.prechecks.impl;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientFlying;
-import ac.artemis.packet.wrapper.client.PacketPlayClientLook;
+import top.solar.anticheat.core.event.AcPacketEvent;
+import top.solar.anticheat.core.event.packet.client.FlyingEvent;
 import top.solar.anticheat.processor.prechecks.PreProcessorCheck;
 
 public final class LargeRotationCheck implements PreProcessorCheck {
     @Override
-    public boolean handle(final GPacket packet) {
-        if (packet instanceof PacketPlayClientFlying) {
-            final PacketPlayClientFlying wrapper = ((PacketPlayClientFlying) packet);
+    public boolean handle(final AcPacketEvent event) {
+        if (event instanceof FlyingEvent) {
+            final FlyingEvent flying = ((FlyingEvent) event);
 
-            if (wrapper.isLook()) {
-                final PacketPlayClientLook look = ((PacketPlayClientLook) packet);
-
-                final float yaw = look.getYaw();
-                final float pitch = look.getPitch();
+            if (flying.isRotating()) {
+                final float yaw = flying.getYaw();
+                final float pitch = flying.getPitch();
 
                 return Math.abs(yaw) >= 3.0E7
                         || Math.abs(pitch) >= 3.0E7
@@ -23,7 +20,6 @@ public final class LargeRotationCheck implements PreProcessorCheck {
                         || !Float.isFinite(pitch);
             }
         }
-
 
         return false;
     }

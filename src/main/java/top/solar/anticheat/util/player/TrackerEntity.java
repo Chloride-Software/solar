@@ -3,12 +3,15 @@ package top.solar.anticheat.util.player;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.UUID;
+
 @Getter
 @Setter
 public final class TrackerEntity {
     private final int entityId;
+    private final UUID uuid;
 
-    public int serverPosX, serverPosY, serverPosZ;
+    public double serverPosX, serverPosY, serverPosZ;
 
     private double posX, posY, posZ;
     private double lastPosX, lastPosY, lastPosZ;
@@ -16,8 +19,9 @@ public final class TrackerEntity {
     private double otherPlayerMPX, otherPlayerMPY, otherPlayerMPZ;
     private int otherPlayerMPPosRotationIncrements;
 
-    public TrackerEntity(final int id, final int x, final int y, final int z) {
+    public TrackerEntity(final int id, final UUID uuid, final double x, final double y, final double z) {
         this.entityId = id;
+        this.uuid = uuid;
 
         this.serverPosX = x;
         this.serverPosY = y;

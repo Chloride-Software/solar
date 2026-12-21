@@ -1,14 +1,14 @@
 package top.solar.anticheat.data.tracker.impl;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientFlying;
-import ac.artemis.packet.wrapper.server.PacketPlayServerEntityVelocity;
-import ac.artemis.packet.wrapper.server.PacketPlayServerExplosion;
 import lombok.Getter;
+import org.bukkit.util.Vector;
+import top.solar.anticheat.core.event.AcPacketEvent;
+import top.solar.anticheat.core.event.packet.client.FlyingEvent;
+import top.solar.anticheat.core.event.packet.server.EntityVelocityEvent;
+import top.solar.anticheat.core.event.packet.server.ExplosionEvent;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.data.tracker.Tracker;
 import top.solar.anticheat.util.type.Motion;
-import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,14 +30,14 @@ public final class VelocityTracker extends Tracker {
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        if (packet instanceof PacketPlayServerEntityVelocity) {
-            final PacketPlayServerEntityVelocity wrapper = ((PacketPlayServerEntityVelocity) packet);
+    public void handle(final AcPacketEvent event) {
+        if (event instanceof EntityVelocityEvent) {
+            final EntityVelocityEvent packet = ((EntityVelocityEvent) event);
 
-            if (wrapper.getEntityId() == data.getPlayer().getEntityId()) {
-                final Vector velocity = new Vector(wrapper.getX() / 8000.0D, wrapper.getY() / 8000.0D, wrapper.getZ() / 8000.0D);
+            if (packet.getEntityId() == this.data.getPlayer().getEntityId()) {
+                final Vector velocity = new Vector(packet.getX(), packet.getY(), packet.getZ());
 
-                data.getConnectionTracker().confirm(() -> {
+                this.data.getConnectionTracker().confirm(() -> {
                     this.velocity = velocity;
                     this.ticksSinceVelocity = 0;
 
@@ -47,12 +47,12 @@ public final class VelocityTracker extends Tracker {
                     this.actions.add(motion -> motion.set(velocity));
                 });
             }
-        } else if (packet instanceof PacketPlayServerExplosion) {
-            final PacketPlayServerExplosion wrapper = ((PacketPlayServerExplosion) packet);
+        } else if (event instanceof ExplosionEvent) {
+            final ExplosionEvent packet = ((ExplosionEvent) event);
 
-            final Vector explosion = new Vector(wrapper.getMotionX(), wrapper.getMotionY(), wrapper.getMotionZ());
+            final Vector explosion = new Vector(packet.getMotionX(), packet.getMotionY(), packet.getMotionZ());
 
-            data.getConnectionTracker().confirm(() -> {
+            this.data.getConnectionTracker().confirm(() -> {
                 this.explosion = explosion;
                 this.ticksSinceExplosion = 0;
 
@@ -61,7 +61,7 @@ public final class VelocityTracker extends Tracker {
 
                 this.actions.add(motion -> motion.add(explosion));
             });
-        } else if (packet instanceof PacketPlayClientFlying) {
+        } else if (event instanceof FlyingEvent) {
             ++this.ticks;
             ++this.ticksSinceVelocity;
             ++this.ticksSinceExplosion;
@@ -69,8 +69,8 @@ public final class VelocityTracker extends Tracker {
     }
 
     @Override
-    public void handlePost(final GPacket packet) {
-        if (packet instanceof PacketPlayClientFlying) {
+    public void handlePost(final AcPacketEvent event) {
+        if (event instanceof FlyingEvent) {
             this.actions.clear();
 
             this.lastVelocity = this.velocity;

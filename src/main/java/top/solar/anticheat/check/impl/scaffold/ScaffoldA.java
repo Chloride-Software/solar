@@ -1,12 +1,13 @@
 package top.solar.anticheat.check.impl.scaffold;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import cc.ghast.packet.nms.EnumDirection;
-import cc.ghast.packet.wrapper.packet.play.client.GPacketPlayClientBlockPlace;
 import top.solar.anticheat.check.Check;
 import top.solar.anticheat.check.api.annotations.CheckManifest;
 import top.solar.anticheat.check.type.PacketCheck;
+import top.solar.anticheat.core.event.AcPacketEvent;
 import top.solar.anticheat.data.PlayerData;
+import top.solar.anticheat.version.ProtocolSupport;
+import top.solar.anticheat.core.event.packet.client.BlockPlaceEvent;
+import top.solar.anticheat.core.event.type.Face;
 
 @CheckManifest(name = "Scaffold", type = "A", description = "Checks for downwards scaffold.")
 public class ScaffoldA extends Check implements PacketCheck {
@@ -15,17 +16,17 @@ public class ScaffoldA extends Check implements PacketCheck {
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        if (packet instanceof GPacketPlayClientBlockPlace) {
-            final GPacketPlayClientBlockPlace blockPlace = (GPacketPlayClientBlockPlace) packet;
+    public void handle(final AcPacketEvent event) {
+        if (event instanceof BlockPlaceEvent) {
+            final BlockPlaceEvent place = ((BlockPlaceEvent) event);
 
-            blockPlace.getDirection().ifPresent(direction -> {
-                final double offsetY = data.getPositionTracker().getY() - blockPlace.getPosition().getY();
+            if (place.getFace() == Face.OTHER) return;
 
-                if (direction == EnumDirection.DOWN && offsetY >= 1) {
-                    this.fail("o: %s", offsetY);
-                }
-            });
+            final double offsetY = this.data.getPositionTracker().getY() - place.getY();
+
+            if (place.getFace() == Face.DOWN && offsetY >= 1) {
+                this.fail("o: %s", offsetY);
+            }
         }
     }
 }

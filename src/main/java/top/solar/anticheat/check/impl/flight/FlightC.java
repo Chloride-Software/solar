@@ -6,7 +6,7 @@ import top.solar.anticheat.check.type.PositionCheck;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.exempt.ExemptType;
 import top.solar.anticheat.update.PositionUpdate;
-import org.bukkit.potion.PotionEffectType;
+import top.solar.anticheat.core.event.type.EffectType;
 
 @CheckManifest(name = "Flight", type = "C", description = "Checks for invalid step motion.")
 public class FlightC extends Check implements PositionCheck {
@@ -18,7 +18,7 @@ public class FlightC extends Check implements PositionCheck {
     public void handle(final PositionUpdate update) {
         final boolean ground = update.isOnGround();
 
-        final double modifierJump = data.getAttributeTracker().getPotionLevel(PotionEffectType.JUMP) * 0.1F;
+        final double modifierJump = data.getAttributeTracker().getPotionLevel(EffectType.JUMP_BOOST) * 0.1F;
         final double deltaY = update.getDeltaY() - modifierJump;
 
         final boolean exempt = this.isExempt(

@@ -1,12 +1,13 @@
 package top.solar.anticheat.check.impl.protocol;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientFlying;
-import ac.artemis.packet.wrapper.client.PacketPlayClientUseEntity;
 import top.solar.anticheat.check.Check;
 import top.solar.anticheat.check.api.annotations.CheckManifest;
 import top.solar.anticheat.check.type.PacketCheck;
+import top.solar.anticheat.core.event.AcPacketEvent;
 import top.solar.anticheat.data.PlayerData;
+import top.solar.anticheat.version.ProtocolSupport;
+import top.solar.anticheat.core.event.packet.client.FlyingEvent;
+import top.solar.anticheat.core.event.packet.client.UseEntityEvent;
 
 @CheckManifest(name = "Protocol", type = "D", description = "Detects post use entity.")
 public final class ProtocolD extends Check implements PacketCheck {
@@ -19,9 +20,9 @@ public final class ProtocolD extends Check implements PacketCheck {
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        if (packet instanceof PacketPlayClientFlying) {
-            final long now = packet.getTimestamp();
+    public void handle(final AcPacketEvent event) {
+        if (event instanceof FlyingEvent) {
+            final long now = event.getTimestamp();
             final long delay = now - this.lastPacket;
 
             if (this.sent) {
@@ -39,8 +40,8 @@ public final class ProtocolD extends Check implements PacketCheck {
             }
 
             this.lastFlying = now;
-        } else if (packet instanceof PacketPlayClientUseEntity) {
-            final long now = packet.getTimestamp();
+        } else if (event instanceof UseEntityEvent) {
+            final long now = event.getTimestamp();
             final long delay = now - this.lastFlying;
 
             if (delay < 10L) {

@@ -5,9 +5,10 @@ import top.solar.anticheat.check.api.annotations.CheckManifest;
 import top.solar.anticheat.check.type.RotationCheck;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.exempt.ExemptType;
+import top.solar.anticheat.version.ProtocolSupport;
 import top.solar.anticheat.update.RotationUpdate;
 
-@CheckManifest(name = "Protocol", type = "A", description = "Detects pitch over 90.")
+@CheckManifest(name = "Protocol", type = "A", description = "Detects pitch over 90.", support = ProtocolSupport.ALL)
 public final class ProtocolA extends Check implements RotationCheck {
     public ProtocolA(final PlayerData data) {
         super(data);

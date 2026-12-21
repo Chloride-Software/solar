@@ -1,12 +1,12 @@
 package top.solar.anticheat.data.tracker.impl;
 
-import ac.artemis.packet.spigot.wrappers.GPacket;
-import ac.artemis.packet.wrapper.client.PacketPlayClientFlying;
-import cc.ghast.packet.wrapper.packet.play.server.GPacketPlayServerEntity;
-import cc.ghast.packet.wrapper.packet.play.server.GPacketPlayServerEntityDestroy;
-import cc.ghast.packet.wrapper.packet.play.server.GPacketPlayServerEntityTeleport;
-import cc.ghast.packet.wrapper.packet.play.server.GPacketPlayServerSpawnNamedEntity;
 import lombok.Getter;
+import top.solar.anticheat.core.event.AcPacketEvent;
+import top.solar.anticheat.core.event.packet.client.FlyingEvent;
+import top.solar.anticheat.core.event.packet.server.DestroyEntitiesEvent;
+import top.solar.anticheat.core.event.packet.server.EntityRelativeMoveEvent;
+import top.solar.anticheat.core.event.packet.server.EntityTeleportEvent;
+import top.solar.anticheat.core.event.packet.server.SpawnPlayerEvent;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.data.tracker.Tracker;
 import top.solar.anticheat.util.player.TrackerEntity;
@@ -23,87 +23,67 @@ public final class EntityTracker extends Tracker {
     }
 
     @Override
-    public void handle(final GPacket packet) {
-        if (packet instanceof GPacketPlayServerEntity) {
-            final GPacketPlayServerEntity wrapper = ((GPacketPlayServerEntity) packet);
-            final int id = wrapper.getEntityId();
+    public void handle(final AcPacketEvent event) {
+        if (event instanceof EntityRelativeMoveEvent) {
+            final EntityRelativeMoveEvent move = ((EntityRelativeMoveEvent) event);
+            final TrackerEntity trackerEntity = this.trackerMap.get(move.getEntityId());
 
-            if (this.trackerMap.containsKey(id)) {
-                final TrackerEntity trackerEntity = this.trackerMap.get(id);
-                if (trackerEntity == null) return;
+            if (trackerEntity == null) return;
 
-                data.getConnectionTracker().confirm(() -> {
-                    final double x = wrapper.getX();
-                    final double y = wrapper.getY();
-                    final double z = wrapper.getZ();
+            this.data.getConnectionTracker().confirm(() -> {
+                trackerEntity.serverPosX += move.getDeltaX();
+                trackerEntity.serverPosY += move.getDeltaY();
+                trackerEntity.serverPosZ += move.getDeltaZ();
 
-                    trackerEntity.serverPosX += x;
-                    trackerEntity.serverPosY += y;
-                    trackerEntity.serverPosZ += z;
-
-                    trackerEntity.setPosition2(
-                            trackerEntity.serverPosX / 32.0D,
-                            trackerEntity.serverPosY / 32.0D,
-                            trackerEntity.serverPosZ / 32.0D
-                    );
-                });
-            }
-        } else if (packet instanceof GPacketPlayServerEntityTeleport) {
-            final GPacketPlayServerEntityTeleport wrapper = ((GPacketPlayServerEntityTeleport) packet);
-            final int id = wrapper.getEntityId();
-
-            if (this.trackerMap.containsKey(id)) {
-                final TrackerEntity trackerEntity = this.trackerMap.get(id);
-                if (trackerEntity == null) return;
-
-                data.getConnectionTracker().confirm(() -> {
-                    trackerEntity.serverPosX = wrapper.getX();
-                    trackerEntity.serverPosY = wrapper.getY();
-                    trackerEntity.serverPosZ = wrapper.getZ();
-
-                    final double d0 = (double) trackerEntity.serverPosX / 32.0D;
-                    final double d1 = (double) trackerEntity.serverPosY / 32.0D;
-                    final double d2 = (double) trackerEntity.serverPosZ / 32.0D;
-
-                    final double deltaX = Math.abs(trackerEntity.getPosX() - d0);
-                    final double deltaY = Math.abs(trackerEntity.getPosY() - d1);
-                    final double deltaZ = Math.abs(trackerEntity.getPosZ() - d2);
-
-                    if (deltaX < 0.03125D
-                            && deltaY < 0.015625D
-                            && deltaZ < 0.03125D) {
-                        trackerEntity.setPosition2(trackerEntity.getPosX(), trackerEntity.getPosY(), trackerEntity.getPosZ());
-                    } else {
-                        trackerEntity.setPosition2(d0, d1, d2);
-                    }
-                });
-            }
-        } else if (packet instanceof GPacketPlayServerSpawnNamedEntity) {
-            final GPacketPlayServerSpawnNamedEntity wrapper = ((GPacketPlayServerSpawnNamedEntity) packet);
-
-            data.getConnectionTracker().confirm(() -> {
-                final TrackerEntity trackerEntity = new TrackerEntity(wrapper.getEntityId(),
-                        // Thank you artemis packet api for being shit and dividing my shit.
-                        (int) Math.round(wrapper.getX() * 32.0D),
-                        (int) Math.round(wrapper.getY() * 32.0D),
-                        (int) Math.round(wrapper.getZ() * 32.0D)
+                trackerEntity.setPosition2(
+                        trackerEntity.serverPosX,
+                        trackerEntity.serverPosY,
+                        trackerEntity.serverPosZ
                 );
-                trackerEntity.setPosition(wrapper.getX(), wrapper.getY(), wrapper.getZ());
-
-                this.trackerMap.put(wrapper.getEntityId(), trackerEntity);
             });
-        } else if (packet instanceof GPacketPlayServerEntityDestroy) {
-            final GPacketPlayServerEntityDestroy wrapper = ((GPacketPlayServerEntityDestroy) packet);
+        } else if (event instanceof EntityTeleportEvent) {
+            final EntityTeleportEvent teleport = ((EntityTeleportEvent) event);
+            final TrackerEntity trackerEntity = this.trackerMap.get(teleport.getEntityId());
 
-            for (final int entity : wrapper.getEntities()) {
+            if (trackerEntity == null) return;
+
+            this.data.getConnectionTracker().confirm(() -> {
+                trackerEntity.serverPosX = teleport.getX();
+                trackerEntity.serverPosY = teleport.getY();
+                trackerEntity.serverPosZ = teleport.getZ();
+
+                final double deltaX = Math.abs(trackerEntity.getPosX() - trackerEntity.serverPosX);
+                final double deltaY = Math.abs(trackerEntity.getPosY() - trackerEntity.serverPosY);
+                final double deltaZ = Math.abs(trackerEntity.getPosZ() - trackerEntity.serverPosZ);
+
+                if (deltaX < 0.03125D
+                        && deltaY < 0.015625D
+                        && deltaZ < 0.03125D) {
+                    trackerEntity.setPosition2(trackerEntity.getPosX(), trackerEntity.getPosY(), trackerEntity.getPosZ());
+                } else {
+                    trackerEntity.setPosition2(trackerEntity.serverPosX, trackerEntity.serverPosY, trackerEntity.serverPosZ);
+                }
+            });
+        } else if (event instanceof SpawnPlayerEvent) {
+            final SpawnPlayerEvent spawn = ((SpawnPlayerEvent) event);
+
+            this.data.getConnectionTracker().confirm(() -> {
+                final TrackerEntity trackerEntity = new TrackerEntity(spawn.getEntityId(), spawn.getUuid(),
+                        spawn.getX(), spawn.getY(), spawn.getZ());
+                trackerEntity.setPosition(spawn.getX(), spawn.getY(), spawn.getZ());
+
+                this.trackerMap.put(spawn.getEntityId(), trackerEntity);
+            });
+        } else if (event instanceof DestroyEntitiesEvent) {
+            for (final int entity : ((DestroyEntitiesEvent) event).getEntityIds()) {
                 this.trackerMap.remove(entity);
             }
         }
     }
 
     @Override
-    public void handlePost(final GPacket packet) {
-        if (packet instanceof PacketPlayClientFlying) {
+    public void handlePost(final AcPacketEvent event) {
+        if (event instanceof FlyingEvent) {
             this.trackerMap.values().forEach(TrackerEntity::update);
         }
     }
