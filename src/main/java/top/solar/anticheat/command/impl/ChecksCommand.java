@@ -1,10 +1,11 @@
 package top.solar.anticheat.command.impl;
 
+import top.solar.anticheat.message.Messages;
 import co.aikar.commands.annotation.*;
 import co.aikar.commands.bukkit.contexts.OnlinePlayer;
 import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.check.Check;
-import top.solar.anticheat.command.AntiHaxermanCommand;
+import top.solar.anticheat.command.SolarCommand;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.data.PlayerDataManager;
 import top.solar.anticheat.util.string.ChatUtil;
@@ -18,28 +19,28 @@ import org.bukkit.entity.Player;
 import java.util.Arrays;
 import java.util.List;
 
-@CommandAlias("ahm")
-public class ChecksCommand extends AntiHaxermanCommand {
+@CommandAlias("solar")
+public class ChecksCommand extends SolarCommand {
     @Subcommand("checks")
     @Description("View enabled checks for player")
-    @CommandPermission("ahm.checks")
+    @CommandPermission("solar.checks")
     public void onCommand(final CommandSender sender, @Name("target") final OnlinePlayer onlinePlayer) {
         final Player player = onlinePlayer.getPlayer();
         final PlayerData data = SolarMain.get(PlayerDataManager.class).get(player.getUniqueId());
 
-        sendLineBreak(sender);
-        sendMessage(sender, "&cChecks for &f" + player.getName() + "&c:");
+        this.send(sender, Messages.LINE);
+        this.send(sender, "&fChecks for &f" + player.getName() + "&e:");
 
         for (Check check : data.getChecks()) {
-            final String message = ChatUtil.translate(" &f- &c" + check.getName() + "&7(&c" + check.getType() + "&7) &8- &c" + check.getState().getDisplayName());
+            final String message = ChatUtil.translate(" &f- &e" + check.getName() + "&6(&e" + check.getType() + "&6) &8- &e" + check.getState().getDisplayName());
 
             final List<String> hover = Arrays.asList(
-                    "&7" + check.getDescription(),
+                    "&6" + check.getDescription(),
                     " ",
-                    "&cMaxVl: &f" + check.getMaxVl(),
-                    "&cState: &f" + check.getState().getDisplayName(),
+                    "&eMaxVl: &f" + check.getMaxVl(),
+                    "&eState: &f" + check.getState().getDisplayName(),
                     " ",
-                    "&cCommands:",
+                    "&eCommands:",
                     (check.getPunishments().isEmpty() ? "&fEmpty" : String.join("\n", check.getPunishments()))
             );
 
@@ -48,8 +49,7 @@ public class ChecksCommand extends AntiHaxermanCommand {
 
             checksFormat.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, baseComponents));
 
-            if (sender instanceof Player) {
-                final Player player1 = (Player) sender;
+            if (sender instanceof Player player1) {
 
                 player1.spigot().sendMessage(checksFormat);
             } else {
@@ -57,6 +57,6 @@ public class ChecksCommand extends AntiHaxermanCommand {
             }
         }
 
-        sendLineBreak(sender);
+        this.send(sender, Messages.LINE);
     }
 }

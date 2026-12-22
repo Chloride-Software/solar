@@ -27,7 +27,7 @@ public class BlockPos extends Vec3i {
 
 
     public BlockPos(Vec3 p_i46033_1_) {
-        this(p_i46033_1_.xCoord, p_i46033_1_.yCoord, p_i46033_1_.zCoord);
+        this(p_i46033_1_.xCoord(), p_i46033_1_.yCoord(), p_i46033_1_.zCoord());
     }
 
     public BlockPos(Vec3i p_i46034_1_) {

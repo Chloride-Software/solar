@@ -24,8 +24,7 @@ public final class EntityTracker extends Tracker {
 
     @Override
     public void handle(final AcPacketEvent event) {
-        if (event instanceof EntityRelativeMoveEvent) {
-            final EntityRelativeMoveEvent move = ((EntityRelativeMoveEvent) event);
+        if (event instanceof EntityRelativeMoveEvent move) {
             final TrackerEntity trackerEntity = this.trackerMap.get(move.getEntityId());
 
             if (trackerEntity == null) return;
@@ -41,8 +40,7 @@ public final class EntityTracker extends Tracker {
                         trackerEntity.serverPosZ
                 );
             });
-        } else if (event instanceof EntityTeleportEvent) {
-            final EntityTeleportEvent teleport = ((EntityTeleportEvent) event);
+        } else if (event instanceof EntityTeleportEvent teleport) {
             final TrackerEntity trackerEntity = this.trackerMap.get(teleport.getEntityId());
 
             if (trackerEntity == null) return;
@@ -64,8 +62,7 @@ public final class EntityTracker extends Tracker {
                     trackerEntity.setPosition2(trackerEntity.serverPosX, trackerEntity.serverPosY, trackerEntity.serverPosZ);
                 }
             });
-        } else if (event instanceof SpawnPlayerEvent) {
-            final SpawnPlayerEvent spawn = ((SpawnPlayerEvent) event);
+        } else if (event instanceof SpawnPlayerEvent spawn) {
 
             this.data.getConnectionTracker().confirm(() -> {
                 final TrackerEntity trackerEntity = new TrackerEntity(spawn.getEntityId(), spawn.getUuid(),

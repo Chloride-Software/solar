@@ -1,37 +1,24 @@
 package top.solar.anticheat.util.mcp;
 
-public class Vec3 {
-    /**
-     * X coordinate of Vec3D
-     */
-    public final double xCoord;
-
-    /**
-     * Y coordinate of Vec3D
-     */
-    public final double yCoord;
-
-    /**
-     * Z coordinate of Vec3D
-     */
-    public final double zCoord;
-
-    public Vec3(double x, double y, double z) {
-        if (x == -0.0D) {
-            x = 0.0D;
+/**
+ * @param xCoord X coordinate of Vec3D
+ * @param yCoord Y coordinate of Vec3D
+ * @param zCoord Z coordinate of Vec3D
+ */
+public record Vec3(double xCoord, double yCoord, double zCoord) {
+    public Vec3 {
+        if (xCoord == -0.0D) {
+            xCoord = 0.0D;
         }
 
-        if (y == -0.0D) {
-            y = 0.0D;
+        if (yCoord == -0.0D) {
+            yCoord = 0.0D;
         }
 
-        if (z == -0.0D) {
-            z = 0.0D;
+        if (zCoord == -0.0D) {
+            zCoord = 0.0D;
         }
 
-        this.xCoord = x;
-        this.yCoord = y;
-        this.zCoord = z;
     }
 
     public Vec3(Vec3i p_i46377_1_) {

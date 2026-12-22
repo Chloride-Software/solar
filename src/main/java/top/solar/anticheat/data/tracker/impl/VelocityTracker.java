@@ -31,8 +31,7 @@ public final class VelocityTracker extends Tracker {
 
     @Override
     public void handle(final AcPacketEvent event) {
-        if (event instanceof EntityVelocityEvent) {
-            final EntityVelocityEvent packet = ((EntityVelocityEvent) event);
+        if (event instanceof EntityVelocityEvent packet) {
 
             if (packet.getEntityId() == this.data.getPlayer().getEntityId()) {
                 final Vector velocity = new Vector(packet.getX(), packet.getY(), packet.getZ());
@@ -47,8 +46,7 @@ public final class VelocityTracker extends Tracker {
                     this.actions.add(motion -> motion.set(velocity));
                 });
             }
-        } else if (event instanceof ExplosionEvent) {
-            final ExplosionEvent packet = ((ExplosionEvent) event);
+        } else if (event instanceof ExplosionEvent packet) {
 
             final Vector explosion = new Vector(packet.getMotionX(), packet.getMotionY(), packet.getMotionZ());
 

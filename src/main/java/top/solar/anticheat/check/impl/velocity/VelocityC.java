@@ -41,9 +41,9 @@ public final class VelocityC extends Check implements PositionCheck {
                 ExemptType.ICE,
                 ExemptType.UNDER_BLOCK,
                 ExemptType.STEP
-        ) || update.isOnGround();
+        ) || update.onGround();
 
-        if (percentage < 1 && this.velocity > 0 && !exempt) {
+        if (percentage < 0.99 && this.velocity > 0 && !exempt) {
             if (this.buffer.increase() > 7) {
                 this.fail("p: %s", (percentage * 100));
             }

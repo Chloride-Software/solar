@@ -35,10 +35,9 @@ public class Vec3i implements Comparable {
     public boolean equals(Object p_equals_1_) {
         if (this == p_equals_1_) {
             return true;
-        } else if (!(p_equals_1_ instanceof Vec3i)) {
+        } else if (!(p_equals_1_ instanceof Vec3i var2)) {
             return false;
         } else {
-            Vec3i var2 = (Vec3i) p_equals_1_;
             return this.getX() == var2.getX() && (this.getY() == var2.getY() && this.getZ() == var2.getZ());
         }
     }

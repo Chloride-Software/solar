@@ -19,10 +19,10 @@ public final class FlightB extends Check implements PositionCheck {
 
     @Override
     public void handle(final PositionUpdate update) {
-        final boolean onGround = update.isOnGround();
-        final boolean lastOnGround = update.isLastOnGround();
+        final boolean onGround = update.onGround();
+        final boolean lastOnGround = update.lastOnGround();
 
-        final double deltaY = update.getDeltaY();
+        final double deltaY = update.deltaY();
 
         final double modifierJump = data.getAttributeTracker().getPotionLevel(EffectType.JUMP_BOOST) * 0.1F;
         final double expectedJumpMotion = 0.42F + modifierJump;

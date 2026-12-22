@@ -36,11 +36,10 @@ public final class ServiceKey<T> {
     }
 
     public boolean equals(final Object obj) {
-        if (!(obj instanceof ServiceKey)) {
+        if (!(obj instanceof ServiceKey that)) {
             return false;
 
         } else {
-            final ServiceKey that = (ServiceKey) obj;
             return type == that.type && Objects.equals(name, that.name);
         }
     }

@@ -1,16 +1,23 @@
 package top.solar.anticheat;
 
 import co.aikar.commands.PaperCommandManager;
+import com.github.retrooper.packetevents.PacketEvents;
 import lombok.Getter;
+import org.bstats.bukkit.Metrics;
+import org.bukkit.Bukkit;
+import org.bukkit.plugin.java.JavaPlugin;
 import top.solar.anticheat.alert.AlertManager;
+import top.solar.anticheat.alert.ViewerSettings;
 import top.solar.anticheat.check.api.CheckManager;
 import top.solar.anticheat.command.impl.AlertsCommand;
 import top.solar.anticheat.command.impl.ChecksCommand;
-import top.solar.anticheat.command.impl.DefaultCommand;
+import top.solar.anticheat.command.impl.HelpCommand;
 import top.solar.anticheat.command.impl.InfoCommand;
+import top.solar.anticheat.command.impl.VersionCommand;
 import top.solar.anticheat.config.ConfigManager;
 import top.solar.anticheat.data.PlayerDataManager;
 import top.solar.anticheat.listener.bukkit.RegistrationListener;
+import top.solar.anticheat.net.BrandListener;
 import top.solar.anticheat.net.EventRouter;
 import top.solar.anticheat.net.LoggingSink;
 import top.solar.anticheat.net.NetworkService;
@@ -18,9 +25,6 @@ import top.solar.anticheat.net.PacketEventsLifecycle;
 import top.solar.anticheat.net.PlayerEventSink;
 import top.solar.anticheat.util.registry.ServiceRegistry;
 import top.solar.anticheat.util.registry.ServiceRegistryImpl;
-import org.bstats.bukkit.Metrics;
-import org.bukkit.Bukkit;
-import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Arrays;
 import java.util.logging.Level;
@@ -93,6 +97,8 @@ public enum SolarMain {
         install(ConfigManager.class, new ConfigManager());
         install(PlayerDataManager.class, new PlayerDataManager());
         install(AlertManager.class, new AlertManager());
+        install(ViewerSettings.class, new ViewerSettings());
+        install(BrandListener.class, new BrandListener());
         install(PaperCommandManager.class, new PaperCommandManager(this.plugin));
     }
 
@@ -126,6 +132,7 @@ public enum SolarMain {
 
         this.networkService = new NetworkService(sink, exception -> this.logger.log(Level.WARNING, "Failed to process packet", exception));
         this.networkService.start();
+        PacketEvents.getAPI().getEventManager().registerListener(get(BrandListener.class));
     }
 
     private void terminatePacketEvents() {
@@ -138,15 +145,14 @@ public enum SolarMain {
     }
 
     private void registerCommands() {
-        get(PaperCommandManager.class).enableUnstableAPI("help");
-
         Arrays.asList(
-                new DefaultCommand(),
+                new HelpCommand(),
+                new VersionCommand(),
                 new AlertsCommand(),
                 new InfoCommand(),
                 new ChecksCommand()
-        ).forEach(ahmCommand -> {
-            get(PaperCommandManager.class).registerCommand(ahmCommand);
+        ).forEach(command -> {
+            get(PaperCommandManager.class).registerCommand(command);
         });
     }
 

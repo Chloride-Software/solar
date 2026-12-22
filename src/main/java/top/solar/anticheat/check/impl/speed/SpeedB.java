@@ -18,7 +18,7 @@ public final class SpeedB extends Check implements PositionCheck {
 
     @Override
     public void handle(final PositionUpdate update) {
-        if (!update.isPosition()) return;
+        if (!update.position()) return;
 
         final double smallest = data.getEmulationTracker().getDistance();
         final double compensation = 0.03D * data.getPositionTracker().getDelayedFlyingTicks();

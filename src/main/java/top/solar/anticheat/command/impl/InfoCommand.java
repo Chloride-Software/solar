@@ -1,50 +1,76 @@
 package top.solar.anticheat.command.impl;
 
-import co.aikar.commands.annotation.*;
-import co.aikar.commands.bukkit.contexts.OnlinePlayer;
-import top.solar.anticheat.SolarMain;
-import top.solar.anticheat.command.AntiHaxermanCommand;
-import top.solar.anticheat.data.PlayerData;
-import top.solar.anticheat.data.PlayerDataManager;
-import top.solar.anticheat.util.player.TrackerEntity;
-import org.bukkit.Bukkit;
-import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
+import co.aikar.commands.annotation.CommandAlias;
+import co.aikar.commands.annotation.CommandCompletion;
+import co.aikar.commands.annotation.CommandPermission;
+import co.aikar.commands.annotation.Description;
+import co.aikar.commands.annotation.Name;
+import co.aikar.commands.annotation.Optional;
+import co.aikar.commands.annotation.Subcommand;
 
 import java.text.SimpleDateFormat;
-import java.util.Arrays;
-import java.util.List;
+import java.util.Date;
 
-@CommandAlias("ahm")
-public class InfoCommand extends AntiHaxermanCommand {
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import top.solar.anticheat.SolarMain;
+import top.solar.anticheat.command.SolarCommand;
+import top.solar.anticheat.data.PlayerData;
+import top.solar.anticheat.data.PlayerDataManager;
+import top.solar.anticheat.message.Messages;
+import top.solar.anticheat.net.BrandListener;
+import top.solar.anticheat.util.player.TrackerEntity;
+
+@CommandAlias("solar")
+public class InfoCommand extends SolarCommand {
     @Subcommand("info")
     @Description("View information about a player")
-    @CommandPermission("ahm.info")
-    public void onCommand(final CommandSender sender, @Name("target") final OnlinePlayer onlinePlayer) {
-        final Player player = onlinePlayer.getPlayer();
-        final PlayerData data = SolarMain.get(PlayerDataManager.class).get(player.getUniqueId());
+    @CommandPermission("solar.info")
+    @CommandCompletion("@players -v")
+    public void onInfo(final CommandSender sender, @Name("target") final String name,
+                       @Optional final String flag) {
+        final Player player = Bukkit.getPlayerExact(name);
+        final PlayerData data = player == null ? null : SolarMain.get(PlayerDataManager.class).get(player.getUniqueId());
 
-        final String lastTransaction = new SimpleDateFormat("hh:mm:ss:ms aaa")
-                .format(data.getConnectionTracker().getLastTransaction());
+        if (data == null) {
+            this.send(sender, Messages.PLAYER_OFFLINE);
+            return;
+        }
+
+        final Location location = player.getLocation();
+
+        this.send(sender,
+                Messages.PREFIX + "&fInformation for &e" + player.getName() + "&f:",
+                "&6Username: &e" + player.getName(),
+                "&6Version: &e" + data.getVersion().client().getReleaseName(),
+                "&6Client: &e" + SolarMain.get(BrandListener.class).getBrand(player.getUniqueId()),
+                "&6Ping: &e" + data.getConnectionTracker().getTransactionPing() + "ms",
+                "&6Combat mitigation: &efalse",
+                "&6Game mode: &e" + player.getGameMode().name(),
+                "&6Flying: &e" + player.isFlying(),
+                "&6Position: &e" + location.getBlockX() + " " + location.getBlockY() + " " + location.getBlockZ(),
+                "&6Ticks existed: &e" + data.getTicks(),
+                "&6Trust Factor: " + data.getTrustFactor().getDisplayName());
+
+        if ("-v".equalsIgnoreCase(flag)) this.sendDebug(sender, data);
+    }
+
+    private void sendDebug(final CommandSender sender, final PlayerData data) {
         final TrackerEntity target = data.getActionTracker().getTarget();
         final Player targetPlayer = target == null || target.getUuid() == null ? null : Bukkit.getPlayer(target.getUuid());
-        final String lastEntity = target == null ? "None"
+        final String lastTarget = target == null ? "None"
                 : targetPlayer == null ? "#" + target.getEntityId() : targetPlayer.getName();
+        final String lastTransaction = new SimpleDateFormat("HH:mm:ss.SSS")
+                .format(new Date(data.getConnectionTracker().getLastTransaction()));
 
-        final List<String> message = Arrays.asList(
-                "&cInformation for &f" + player.getName() + "&c:",
-                " &f- &cClient Version: &7" + data.getVersion().getClient().getReleaseName(),
-                " &f- &cEnabled Checks: &7" + data.getChecks().size(),
-                " &f- &cTracked Entities: &7" + data.getEntityTracker().getTrackerMap().size(),
-                " &f- &cLast Transaction Received: &7" + lastTransaction,
-                " &f- &cLast Target: &7" + lastEntity,
-                " &f- &cSensitivity: &7" + data.getRotationTracker().getSensitivity() + "%",
-                " &f- &cTransaction Ping: &7" + data.getConnectionTracker().getTransactionPing() + "ms",
-                " &f- &cKeep Alive Ping: &7" + data.getConnectionTracker().getKeepAlivePing() + "ms"
-        );
-
-        sendLineBreak(sender);
-        sendMessage(sender, String.join("\n", message));
-        sendLineBreak(sender);
+        this.send(sender,
+                "&6Enabled checks: &e" + data.getChecks().stream().filter(check -> check.isEnabled()).count(),
+                "&6Tracked entities: &e" + data.getEntityTracker().getTrackerMap().size(),
+                "&6Last transaction: &e" + lastTransaction,
+                "&6Last target: &e" + lastTarget,
+                "&6Sensitivity: &e" + data.getRotationTracker().getSensitivity() + "%",
+                "&6Keep alive ping: &e" + data.getConnectionTracker().getKeepAlivePing() + "ms");
     }
 }

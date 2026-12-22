@@ -16,11 +16,11 @@ public class FlightD extends Check implements PositionCheck {
 
     @Override
     public void handle(final PositionUpdate update) {
-        final double deltaY = update.getDeltaY();
-        final double lastDeltaY = update.getLastDeltaY();
+        final double deltaY = update.deltaY();
+        final double lastDeltaY = update.lastDeltaY();
 
-        final boolean ground = update.isOnGround();
-        final boolean lastOnGround = update.isLastOnGround();
+        final boolean ground = update.onGround();
+        final boolean lastOnGround = update.lastOnGround();
 
         final boolean startedFalling = deltaY <= 0.2 && !ground;
 

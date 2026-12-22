@@ -18,8 +18,7 @@ public class InteractB extends Check implements PacketCheck {
 
     @Override
     public void handle(final AcPacketEvent event) {
-        if (event instanceof BlockPlaceEvent) {
-            final BlockPlaceEvent place = ((BlockPlaceEvent) event);
+        if (event instanceof BlockPlaceEvent place) {
 
             final float x = place.getCursorX();
             final float y = place.getCursorY();

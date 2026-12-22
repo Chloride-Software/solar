@@ -1,51 +1,58 @@
 package top.solar.anticheat.alert.alert.impl;
 
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+
+import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.api.chat.ClickEvent;
+import net.md_5.bungee.api.chat.HoverEvent;
+import net.md_5.bungee.api.chat.TextComponent;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import top.solar.anticheat.alert.alert.AlertHandler;
 import top.solar.anticheat.check.Check;
 import top.solar.anticheat.check.api.enums.CheckState;
 import top.solar.anticheat.data.PlayerData;
+import top.solar.anticheat.message.Messages;
 import top.solar.anticheat.util.string.ChatUtil;
-import net.md_5.bungee.api.chat.*;
-
-import java.util.Arrays;
-import java.util.Set;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
 
 public class ThreadedAlertHandler implements AlertHandler {
     private final Executor executor = Executors.newSingleThreadExecutor();
 
     @Override
-    public void handle(final Set<PlayerData> listeners, final String base, final Check check, final String information) {
+    public void handle(final Set<UUID> viewers, final Check check, final int violations, final String information) {
         this.executor.execute(() -> {
             final PlayerData data = check.getData();
 
-            final String description = check.getDescription();
-            final String state = check.getState().getDisplayName();
-            final int ping = data.getConnectionTracker().getTransactionPing();
-            final int max = check.getMaxVl();
+            final String message = ChatUtil.translate(Messages.ALERT
+                    .replace("{player}", data.getPlayer().getName())
+                    .replace("{check}", check.getName())
+                    .replace("{type}", check.getType())
+                    .replace("{dev}", check.getState() != CheckState.STABLE ? "&6*" : "")
+                    .replace("{vl}", Integer.toString(violations)));
 
-            final String message = ChatUtil.translate(base
-                    .replaceAll("%player%", data.getPlayer().getName())
-                    .replaceAll("%check%", check.getName())
-                    .replaceAll("%dev%", check.getState() != CheckState.STABLE ? "&7*" : "")
-                    .replaceAll("%vl%", Integer.toString(check.getViolations()))
-                    .replaceAll("%type%", check.getType()));
-
-            final String hover = ChatUtil.translate(String.join("\n", Arrays.asList(
-                    "&c" + description,
+            final String hover = ChatUtil.translate(String.join("\n",
+                    "&e" + check.getDescription(),
                     " ",
-                    "&7" + information,
+                    "&6" + information,
                     " ",
-                    "&cPing: &7" + ping + "ms" + " &cMaxVl: &7" + max + " &cState: &7" + state)));
+                    "&ePing: &6" + data.getConnectionTracker().getTransactionPing() + "ms"
+                            + " &eMaxVl: &6" + check.getMaxVl()
+                            + " &eState: &6" + check.getState().getDisplayName()));
 
-            final TextComponent alertMessage = new TextComponent(message);
-            final BaseComponent[] baseComponents = new ComponentBuilder(hover).create();
+            final TextComponent alert = new TextComponent(TextComponent.fromLegacyText(message));
+            final BaseComponent[] hoverText = TextComponent.fromLegacyText(hover);
 
-            alertMessage.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tp " + data.getPlayer().getName()));
-            alertMessage.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, baseComponents));
+            alert.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tp " + data.getPlayer().getName()));
+            alert.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hoverText));
 
-            listeners.forEach(player -> player.getPlayer().spigot().sendMessage(alertMessage));
+            for (final UUID viewer : viewers) {
+                final Player player = Bukkit.getPlayer(viewer);
+
+                if (player != null) player.spigot().sendMessage(alert);
+            }
         });
     }
 }

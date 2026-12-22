@@ -7,8 +7,7 @@ import top.solar.anticheat.processor.prechecks.PreProcessorCheck;
 public final class LargeRotationCheck implements PreProcessorCheck {
     @Override
     public boolean handle(final AcPacketEvent event) {
-        if (event instanceof FlyingEvent) {
-            final FlyingEvent flying = ((FlyingEvent) event);
+        if (event instanceof FlyingEvent flying) {
 
             if (flying.isRotating()) {
                 final float yaw = flying.getYaw();

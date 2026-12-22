@@ -33,7 +33,7 @@ public class MovingObjectPosition {
         this.typeOfHit = typeOfHitIn;
         this.blockPos = blockPosIn;
         this.sideHit = sideHitIn;
-        this.hitVec = new Vec3(hitVecIn.xCoord, hitVecIn.yCoord, hitVecIn.zCoord);
+        this.hitVec = new Vec3(hitVecIn.xCoord(), hitVecIn.yCoord(), hitVecIn.zCoord());
     }
 
 //    public MovingObjectPosition(Entity entityHitIn, Vec3 hitVecIn)

@@ -74,8 +74,7 @@ public final class HitboxA extends Check implements PacketCheck {
             }
 
             this.target = null;
-        } else if (event instanceof UseEntityEvent) {
-            final UseEntityEvent use = ((UseEntityEvent) event);
+        } else if (event instanceof UseEntityEvent use) {
 
             if (use.getAction() == UseAction.ATTACK) {
                 this.target = this.data.getEntityTracker().getTrackerMap()
@@ -93,7 +92,7 @@ public final class HitboxA extends Check implements PacketCheck {
 
         final Vec3 vec3 = new Vec3(lastX, lastY + this.getEyeHeight(sneak), lastZ);
         final Vec3 vec31 = this.getVectorForRotation(pitch, yaw);
-        final Vec3 vec32 = vec3.add(new Vec3(vec31.xCoord * 3.0D, vec31.yCoord * 3.0D, vec31.zCoord * 3.0D));
+        final Vec3 vec32 = vec3.add(new Vec3(vec31.xCoord() * 3.0D, vec31.yCoord() * 3.0D, vec31.zCoord() * 3.0D));
 
         return bb.calculateIntercept(vec3, vec32);
     }

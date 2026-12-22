@@ -56,8 +56,7 @@ public final class ActionTracker extends Tracker {
                     break;
                 }
             }
-        } else if (event instanceof UseEntityEvent) {
-            final UseEntityEvent use = ((UseEntityEvent) event);
+        } else if (event instanceof UseEntityEvent use) {
 
             if (use.getAction() == UseAction.ATTACK) {
                 this.attackTimer.reset();

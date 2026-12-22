@@ -1,15 +1,8 @@
 package top.solar.anticheat.update;
 
 import lombok.AllArgsConstructor;
-import lombok.Getter;
 
-@Getter
-@AllArgsConstructor
-public final class PositionUpdate {
-    private final double x, y, z;
-    private final double lastX, lastY, lastZ;
-    private final double deltaX, deltaY, deltaZ;
-    private final double lastDeltaX, lastDeltaY, lastDeltaZ;
-    private final boolean onGround, lastOnGround;
-    private final boolean position, look;
+public record PositionUpdate(double x, double y, double z, double lastX, double lastY, double lastZ, double deltaX,
+                             double deltaY, double deltaZ, double lastDeltaX, double lastDeltaY, double lastDeltaZ,
+                             boolean onGround, boolean lastOnGround, boolean position, boolean look) {
 }

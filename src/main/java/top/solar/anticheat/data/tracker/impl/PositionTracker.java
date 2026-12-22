@@ -64,8 +64,7 @@ public final class PositionTracker extends Tracker {
 
     @Override
     public void handle(final AcPacketEvent event) {
-        if (event instanceof FlyingEvent) {
-            final FlyingEvent flying = ((FlyingEvent) event);
+        if (event instanceof FlyingEvent flying) {
 
             ++this.delayedFlyingTicks;
 
@@ -133,17 +132,17 @@ public final class PositionTracker extends Tracker {
                 if (!this.teleportQueue.isEmpty()) {
                     final Teleport teleport = this.teleportQueue.peek();
 
-                    final boolean x = teleport.isRelativeX()
-                            ? Math.abs((this.lastX + teleport.getX()) - this.x) < 1.0E-12
-                            : teleport.getX() == this.x;
+                    final boolean x = teleport.relativeX()
+                            ? Math.abs((this.lastX + teleport.x()) - this.x) < 1.0E-12
+                            : teleport.x() == this.x;
 
-                    final boolean y = teleport.isRelativeY()
-                            ? Math.abs((this.lastY + teleport.getY()) - this.y) < 1.0E-12
-                            : teleport.getY() == this.y;
+                    final boolean y = teleport.relativeY()
+                            ? Math.abs((this.lastY + teleport.y()) - this.y) < 1.0E-12
+                            : teleport.y() == this.y;
 
-                    final boolean z = teleport.isRelativeZ()
-                            ? Math.abs((this.lastZ + teleport.getZ()) - this.z) < 1.0E-12
-                            : teleport.getZ() == this.z;
+                    final boolean z = teleport.relativeZ()
+                            ? Math.abs((this.lastZ + teleport.z()) - this.z) < 1.0E-12
+                            : teleport.z() == this.z;
 
                     if (x && y && z) {
                         this.teleported = true;
@@ -161,8 +160,7 @@ public final class PositionTracker extends Tracker {
             this.data.setPositionUpdate(new PositionUpdate(this.x, this.y, this.z, this.lastX, this.lastY, this.lastZ,
                     this.deltaX, this.deltaY, this.deltaZ, this.lastDeltaX, this.lastDeltaY, this.lastDeltaZ,
                     this.onGround, this.lastOnGround, this.position, this.lastPosition));
-        } else if (event instanceof PlayerTeleportEvent) {
-            final PlayerTeleportEvent teleport = ((PlayerTeleportEvent) event);
+        } else if (event instanceof PlayerTeleportEvent teleport) {
             final Teleport entry = new Teleport(teleport.getX(), teleport.getY(), teleport.getZ(),
                     teleport.isRelativeX(), teleport.isRelativeY(), teleport.isRelativeZ(), teleport.getTeleportId());
 
@@ -174,7 +172,7 @@ public final class PositionTracker extends Tracker {
         } else if (event instanceof TeleportConfirmEvent) {
             final Teleport head = this.teleportQueue.peek();
 
-            if (head != null && head.getTeleportId() == ((TeleportConfirmEvent) event).getTeleportId()) {
+            if (head != null && head.teleportId() == ((TeleportConfirmEvent) event).getTeleportId()) {
                 this.teleportQueue.removeFirst();
                 this.confirmedTeleport = true;
             }

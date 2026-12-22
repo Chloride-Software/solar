@@ -19,8 +19,8 @@ public final class AimA extends Check implements RotationCheck {
 
         final float constant = data.getRotationTracker().getSensitivity() / 142.0F;
 
-        final float pitch = update.getPitch();
-        final float yaw = update.getYaw();
+        final float pitch = update.pitch();
+        final float yaw = update.yaw();
 
         final float moduloPitch = Math.abs(pitch % constant);
         final float moduloYaw = Math.abs(yaw % constant);

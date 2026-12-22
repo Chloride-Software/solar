@@ -27,8 +27,7 @@ public final class AttributeTracker extends Tracker {
 
     @Override
     public void handle(final AcPacketEvent event) {
-        if (event instanceof EntityEffectEvent) {
-            final EntityEffectEvent effect = ((EntityEffectEvent) event);
+        if (event instanceof EntityEffectEvent effect) {
 
             if (effect.getEntityId() == this.data.getPlayer().getEntityId()) {
                 final EffectType type = EffectType.fromKey(effect.getEffect());
@@ -36,16 +35,14 @@ public final class AttributeTracker extends Tracker {
 
                 this.data.getConnectionTracker().confirm(() -> this.potions.put(type, amplifier + 1));
             }
-        } else if (event instanceof RemoveEntityEffectEvent) {
-            final RemoveEntityEffectEvent effect = ((RemoveEntityEffectEvent) event);
+        } else if (event instanceof RemoveEntityEffectEvent effect) {
 
             if (effect.getEntityId() == this.data.getPlayer().getEntityId()) {
                 final EffectType type = EffectType.fromKey(effect.getEffect());
 
                 this.data.getConnectionTracker().confirm(() -> this.potions.remove(type));
             }
-        } else if (event instanceof UpdateAttributesEvent) {
-            final UpdateAttributesEvent update = ((UpdateAttributesEvent) event);
+        } else if (event instanceof UpdateAttributesEvent update) {
 
             if (update.getEntityId() == this.data.getPlayer().getEntityId()) {
                 this.data.getConnectionTracker().confirm(() -> this.attributes = update.getAttributes());

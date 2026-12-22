@@ -1,5 +1,6 @@
 package top.solar.anticheat.listener.bukkit;
 
+import top.solar.anticheat.alert.ViewerSettings;
 import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.data.PlayerDataManager;
@@ -12,6 +13,8 @@ import org.bukkit.event.player.PlayerQuitEvent;
 public final class RegistrationListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerJoin(final PlayerJoinEvent event) {
+        SolarMain.get(ViewerSettings.class).initialize(event.getPlayer().getUniqueId(),
+                event.getPlayer().hasPermission("solar.alerts"));
         SolarMain.get(PlayerDataManager.class).add(event.getPlayer());
     }
 
@@ -22,7 +25,6 @@ public final class RegistrationListener implements Listener {
 
         if (data == null) return;
 
-        data.terminate();
         dataManager.remove(event.getPlayer());
     }
 }

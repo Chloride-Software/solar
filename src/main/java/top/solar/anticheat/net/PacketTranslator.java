@@ -128,22 +128,6 @@ public final class PacketTranslator {
         this.server(PacketType.Play.Server.EXPLOSION, PacketTranslator::explosion);
     }
 
-    public PacketDecoder<PacketReceiveEvent> clientDecoder(final PacketTypeCommon type) {
-        return this.clientDecoders.get(type);
-    }
-
-    public PacketDecoder<PacketSendEvent> serverDecoder(final PacketTypeCommon type) {
-        return this.serverDecoders.get(type);
-    }
-
-    private void client(final PacketTypeCommon type, final PacketDecoder<PacketReceiveEvent> decoder) {
-        this.clientDecoders.put(type, decoder);
-    }
-
-    private void server(final PacketTypeCommon type, final PacketDecoder<PacketSendEvent> decoder) {
-        this.serverDecoders.put(type, decoder);
-    }
-
     private static AcPacketEvent flying(final PacketReceiveEvent event) {
         final WrapperPlayClientPlayerFlying wrapper = new WrapperPlayClientPlayerFlying(event);
         final Location location = wrapper.getLocation();
@@ -443,5 +427,21 @@ public final class PacketTranslator {
             default:
                 return Face.OTHER;
         }
+    }
+
+    public PacketDecoder<PacketReceiveEvent> clientDecoder(final PacketTypeCommon type) {
+        return this.clientDecoders.get(type);
+    }
+
+    public PacketDecoder<PacketSendEvent> serverDecoder(final PacketTypeCommon type) {
+        return this.serverDecoders.get(type);
+    }
+
+    private void client(final PacketTypeCommon type, final PacketDecoder<PacketReceiveEvent> decoder) {
+        this.clientDecoders.put(type, decoder);
+    }
+
+    private void server(final PacketTypeCommon type, final PacketDecoder<PacketSendEvent> decoder) {
+        this.serverDecoders.put(type, decoder);
     }
 }

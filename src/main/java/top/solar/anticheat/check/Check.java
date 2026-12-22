@@ -69,9 +69,11 @@ public abstract class Check {
     protected final void fail(final String debug) {
         final AlertManager alertManager = SolarMain.get(AlertManager.class);
 
-        alertManager.handleAlert(this, debug);
+        final int current = ++this.violations;
 
-        if (++this.violations >= this.maxVl) {
+        alertManager.handleAlert(this, current, debug);
+
+        if (current >= this.maxVl) {
             alertManager.handlePunishment(this);
         }
     }
@@ -86,6 +88,6 @@ public abstract class Check {
 
     protected final void debug(final Object object, final Object... objects) {
         data.getPlayer().sendMessage(ChatUtil.translate(
-                String.format("&6AntiHaxerman Debug &8> " + ChatColor.WHITE + object.toString(), objects)));
+                String.format("&eSolar Debug &8> " + ChatColor.WHITE + object.toString(), objects)));
     }
 }

@@ -1,6 +1,7 @@
 package top.solar.anticheat.core.event.packet.server;
 
 import java.util.UUID;
+
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;

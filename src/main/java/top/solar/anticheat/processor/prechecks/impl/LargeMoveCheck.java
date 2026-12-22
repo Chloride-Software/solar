@@ -7,8 +7,7 @@ import top.solar.anticheat.processor.prechecks.PreProcessorCheck;
 public final class LargeMoveCheck implements PreProcessorCheck {
     @Override
     public boolean handle(final AcPacketEvent event) {
-        if (event instanceof FlyingEvent) {
-            final FlyingEvent flying = ((FlyingEvent) event);
+        if (event instanceof FlyingEvent flying) {
 
             if (flying.isMoving()) {
                 final double x = flying.getX();

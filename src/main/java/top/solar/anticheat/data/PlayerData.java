@@ -7,7 +7,6 @@ import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import lombok.Getter;
 import lombok.Setter;
 import top.solar.anticheat.SolarMain;
-import top.solar.anticheat.alert.AlertManager;
 import top.solar.anticheat.check.Check;
 import top.solar.anticheat.check.api.CheckManager;
 import top.solar.anticheat.check.type.PacketCheck;
@@ -62,6 +61,8 @@ public final class PlayerData {
 
     private int ticks;
 
+    private volatile TrustFactor trustFactor = TrustFactor.ORANGE;
+
     public PlayerData(final Player player) {
         this.player = player;
         this.uuid = player.getUniqueId();
@@ -95,12 +96,6 @@ public final class PlayerData {
                 .map(check -> ((PositionCheck) check)).collect(Collectors.toList());
         this.rotationChecks = this.checks.stream().filter(check -> check instanceof RotationCheck)
                 .map(check -> ((RotationCheck) check)).collect(Collectors.toList());
-
-        if (this.player.hasPermission("ahm.alerts")) SolarMain.get(AlertManager.class).toggleAlerts(this);
-    }
-
-    public void terminate() {
-        SolarMain.get(AlertManager.class).getPlayers().remove(this);
     }
 
     public void updateTicks() {

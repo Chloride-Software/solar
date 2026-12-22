@@ -16,10 +16,10 @@ public class FlightC extends Check implements PositionCheck {
 
     @Override
     public void handle(final PositionUpdate update) {
-        final boolean ground = update.isOnGround();
+        final boolean ground = update.onGround();
 
         final double modifierJump = data.getAttributeTracker().getPotionLevel(EffectType.JUMP_BOOST) * 0.1F;
-        final double deltaY = update.getDeltaY() - modifierJump;
+        final double deltaY = update.deltaY() - modifierJump;
 
         final boolean exempt = this.isExempt(
                 ExemptType.VEHICLE,

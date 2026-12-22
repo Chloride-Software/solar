@@ -1,10 +1,10 @@
 package top.solar.anticheat.alert.alert;
 
-import top.solar.anticheat.check.Check;
-import top.solar.anticheat.data.PlayerData;
-
 import java.util.Set;
+import java.util.UUID;
+
+import top.solar.anticheat.check.Check;
 
 public interface AlertHandler {
-    void handle(final Set<PlayerData> listeners, final String base, final Check check, final String information);
+    void handle(final Set<UUID> viewers, final Check check, final int violations, final String information);
 }

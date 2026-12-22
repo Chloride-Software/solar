@@ -33,8 +33,7 @@ public final class RotationTracker extends Tracker {
 
     @Override
     public void handle(final AcPacketEvent event) {
-        if (event instanceof FlyingEvent) {
-            final FlyingEvent flying = ((FlyingEvent) event);
+        if (event instanceof FlyingEvent flying) {
 
             this.lastYaw = this.yaw;
             this.lastPitch = this.pitch;

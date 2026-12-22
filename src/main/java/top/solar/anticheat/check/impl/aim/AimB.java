@@ -20,8 +20,8 @@ public final class AimB extends Check implements RotationCheck {
     public void handle(final RotationUpdate update) {
         if (this.isExempt(ExemptType.AIM)) return;
 
-        final float deltaYaw = update.getDeltaYaw();
-        final float deltaPitch = update.getDeltaPitch();
+        final float deltaYaw = update.deltaYaw();
+        final float deltaPitch = update.deltaPitch();
 
         if (deltaYaw < 1.0F || deltaPitch < 1.0F) return;
 

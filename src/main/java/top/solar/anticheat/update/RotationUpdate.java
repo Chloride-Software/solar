@@ -1,15 +1,8 @@
 package top.solar.anticheat.update;
 
 import lombok.AllArgsConstructor;
-import lombok.Getter;
 
-@Getter
-@AllArgsConstructor
-public final class RotationUpdate {
-    private final float yaw, pitch;
-    private final float lastYaw, lastPitch;
-    private final float deltaYaw, deltaPitch;
-    private final float lastDeltaYaw, lastDeltaPitch;
-    private final float yawAccel, pitchAccel;
-    private final double absGcdPitch, absGcdYaw;
+public record RotationUpdate(float yaw, float pitch, float lastYaw, float lastPitch, float deltaYaw, float deltaPitch,
+                             float lastDeltaYaw, float lastDeltaPitch, float yawAccel, float pitchAccel,
+                             double absGcdPitch, double absGcdYaw) {
 }

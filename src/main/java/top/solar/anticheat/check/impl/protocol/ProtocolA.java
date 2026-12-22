@@ -18,7 +18,7 @@ public final class ProtocolA extends Check implements RotationCheck {
     public void handle(final RotationUpdate update) {
         if (this.isExempt(ExemptType.TELEPORT)) return;
 
-        final float pitch = Math.abs(update.getPitch());
+        final float pitch = Math.abs(update.pitch());
 
         if (pitch > 90.0F) {
             this.fail("p: " + pitch);

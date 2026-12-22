@@ -17,8 +17,7 @@ public class ScaffoldA extends Check implements PacketCheck {
 
     @Override
     public void handle(final AcPacketEvent event) {
-        if (event instanceof BlockPlaceEvent) {
-            final BlockPlaceEvent place = ((BlockPlaceEvent) event);
+        if (event instanceof BlockPlaceEvent place) {
 
             if (place.getFace() == Face.OTHER) return;
 

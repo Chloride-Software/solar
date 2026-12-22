@@ -54,8 +54,7 @@ public class GhostBlockTracker extends Tracker {
             }
 
             this.buffer = Math.max(this.buffer - 0.01D, 0.0D);
-        } else if (event instanceof BlockPlaceEvent) {
-            final BlockPlaceEvent place = ((BlockPlaceEvent) event);
+        } else if (event instanceof BlockPlaceEvent place) {
 
             this.blockMap.put(new BlockPos(place.getX(), place.getY(), place.getZ()), event.getTimestamp());
         }

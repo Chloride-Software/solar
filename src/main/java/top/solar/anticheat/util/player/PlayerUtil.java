@@ -11,8 +11,8 @@ public final class PlayerUtil {
         double attributeSpeed = 0.1F;
 
         for (final AttributeSnapshot attribute : data.getAttributeTracker().getAttributes()) {
-            if (attribute.getKey().equals("movementspeed")) {
-                attributeSpeed = attribute.getBase();
+            if (attribute.key().equals("movementspeed")) {
+                attributeSpeed = attribute.base();
             }
         }
 

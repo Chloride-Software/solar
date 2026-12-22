@@ -4,33 +4,26 @@ import co.aikar.commands.annotation.CommandAlias;
 import co.aikar.commands.annotation.CommandPermission;
 import co.aikar.commands.annotation.Description;
 import co.aikar.commands.annotation.Subcommand;
-import top.solar.anticheat.SolarMain;
-import top.solar.anticheat.alert.AlertManager;
-import top.solar.anticheat.command.AntiHaxermanCommand;
-import top.solar.anticheat.data.PlayerData;
-import top.solar.anticheat.data.PlayerDataManager;
-import top.solar.anticheat.util.string.ChatUtil;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import top.solar.anticheat.SolarMain;
+import top.solar.anticheat.alert.ViewerSettings;
+import top.solar.anticheat.command.SolarCommand;
+import top.solar.anticheat.message.Messages;
 
-@CommandAlias("ahm")
-public class AlertsCommand extends AntiHaxermanCommand {
+@CommandAlias("solar")
+public class AlertsCommand extends SolarCommand {
     @Subcommand("alerts")
     @Description("Toggles your anti-cheat alerts")
-    @CommandPermission("ahm.alerts")
-    public void onCommand(final CommandSender sender) {
+    @CommandPermission("solar.alerts")
+    public void onAlerts(final CommandSender sender) {
         if (!(sender instanceof Player)) {
-            sender.sendMessage("This command can only be executed by players.");
+            this.send(sender, Messages.PLAYERS_ONLY);
             return;
         }
 
-        final Player player = ((Player) sender).getPlayer();
-        final PlayerData data = SolarMain.get(PlayerDataManager.class).get(player.getUniqueId());
+        final boolean enabled = SolarMain.get(ViewerSettings.class).toggleAlerts(((Player) sender).getUniqueId());
 
-        if (SolarMain.get(AlertManager.class).toggleAlerts(data)) {
-            player.sendMessage(ChatUtil.translate("&aYou are now viewing alerts!"));
-        } else {
-            player.sendMessage(ChatUtil.translate("&cYou are no longer viewing alerts!"));
-        }
+        this.send(sender, enabled ? Messages.ALERTS_ON : Messages.ALERTS_OFF);
     }
 }

@@ -26,8 +26,7 @@ public final class AuraA extends Check implements PacketCheck {
 
     @Override
     public void handle(final AcPacketEvent event) {
-        if (event instanceof UseEntityEvent) {
-            final UseEntityEvent use = ((UseEntityEvent) event);
+        if (event instanceof UseEntityEvent use) {
 
             if (use.getAction() == UseAction.ATTACK) {
                 final int target = use.getEntityId();
