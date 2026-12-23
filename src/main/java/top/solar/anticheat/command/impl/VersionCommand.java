@@ -9,7 +9,7 @@ import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.command.SolarCommand;
 import top.solar.anticheat.message.Messages;
 
-@CommandAlias("solar")
+@CommandAlias("%command")
 public class VersionCommand extends SolarCommand {
     @Subcommand("version")
     @Description("View version info")

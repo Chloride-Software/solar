@@ -14,7 +14,8 @@ public final class RegistrationListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerJoin(final PlayerJoinEvent event) {
         SolarMain.get(ViewerSettings.class).initialize(event.getPlayer().getUniqueId(),
-                event.getPlayer().hasPermission("solar.alerts"));
+                SolarMain.get().getPlugin().getConfig().getBoolean("enable_alerts_automatically")
+                        && event.getPlayer().hasPermission("solar.alerts"));
         SolarMain.get(PlayerDataManager.class).add(event.getPlayer());
     }
 

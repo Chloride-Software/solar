@@ -1,5 +1,6 @@
 package top.solar.anticheat.processor.impl;
 
+import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.check.type.PacketCheck;
 import top.solar.anticheat.check.type.PositionCheck;
 import top.solar.anticheat.check.type.RotationCheck;
@@ -8,6 +9,8 @@ import top.solar.anticheat.core.event.packet.client.FlyingEvent;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.processor.PacketProcessor;
 import top.solar.anticheat.processor.prechecks.PreProcessorManager;
+
+import java.util.logging.Level;
 
 public final class IncomingPacketProcessor extends PacketProcessor {
     public IncomingPacketProcessor(final PlayerData data) {
@@ -34,21 +37,29 @@ public final class IncomingPacketProcessor extends PacketProcessor {
         this.handleProcessors(event, false);
 
         for (final PacketCheck packetCheck : this.data.getPacketChecks()) {
-            packetCheck.handle(event);
+            this.run(packetCheck, () -> packetCheck.handle(event));
         }
 
         if (flying) {
             for (final PositionCheck positionCheck : this.data.getPositionChecks()) {
-                positionCheck.handle(this.data.getPositionUpdate());
+                this.run(positionCheck, () -> positionCheck.handle(this.data.getPositionUpdate()));
             }
 
             if (((FlyingEvent) event).isRotating()) {
                 for (final RotationCheck rotationCheck : this.data.getRotationChecks()) {
-                    rotationCheck.handle(this.data.getRotationUpdate());
+                    this.run(rotationCheck, () -> rotationCheck.handle(this.data.getRotationUpdate()));
                 }
             }
         }
 
         this.handleProcessors(event, true);
+    }
+
+    private void run(final Object check, final Runnable action) {
+        try {
+            action.run();
+        } catch (final Exception exception) {
+            SolarMain.get().getLogger().log(Level.WARNING, "Check " + check.getClass().getSimpleName() + " failed", exception);
+        }
     }
 }

@@ -11,7 +11,7 @@ import top.solar.anticheat.alert.ViewerSettings;
 import top.solar.anticheat.command.SolarCommand;
 import top.solar.anticheat.message.Messages;
 
-@CommandAlias("solar")
+@CommandAlias("%command")
 public class AlertsCommand extends SolarCommand {
     @Subcommand("alerts")
     @Description("Toggles your anti-cheat alerts")

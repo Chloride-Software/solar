@@ -11,8 +11,9 @@ import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.alert.alert.AlertHandler;
-import top.solar.anticheat.check.Check;
+import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.api.enums.CheckState;
 import top.solar.anticheat.data.PlayerData;
 import top.solar.anticheat.message.Messages;
@@ -22,7 +23,7 @@ public class ThreadedAlertHandler implements AlertHandler {
     private final Executor executor = Executors.newSingleThreadExecutor();
 
     @Override
-    public void handle(final Set<UUID> viewers, final Check check, final int violations, final String information) {
+    public void handle(final Set<UUID> viewers, final Part check, final int violations, final String information) {
         this.executor.execute(() -> {
             final PlayerData data = check.getData();
 
@@ -39,13 +40,14 @@ public class ThreadedAlertHandler implements AlertHandler {
                     "&6" + information,
                     " ",
                     "&ePing: &6" + data.getConnectionTracker().getTransactionPing() + "ms"
-                            + " &eMaxVl: &6" + check.getMaxVl()
+                            + " &eMaxVl: &6" + check.getCheck().getMaxVl()
                             + " &eState: &6" + check.getState().getDisplayName()));
 
             final TextComponent alert = new TextComponent(TextComponent.fromLegacyText(message));
             final BaseComponent[] hoverText = TextComponent.fromLegacyText(hover);
 
-            alert.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tp " + data.getPlayer().getName()));
+            alert.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, SolarMain.get().getPlugin().getConfig().getString("click_command", "/tp {player}")
+                    .replace("{player}", data.getPlayer().getName())));
             alert.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hoverText));
 
             for (final UUID viewer : viewers) {

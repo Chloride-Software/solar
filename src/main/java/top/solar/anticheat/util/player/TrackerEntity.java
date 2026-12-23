@@ -11,6 +11,8 @@ public final class TrackerEntity {
     private final int entityId;
     private final UUID uuid;
 
+    private volatile boolean confirmed;
+
     public double serverPosX, serverPosY, serverPosZ;
 
     private double posX, posY, posZ;

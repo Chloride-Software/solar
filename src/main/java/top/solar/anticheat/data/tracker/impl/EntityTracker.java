@@ -63,14 +63,12 @@ public final class EntityTracker extends Tracker {
                 }
             });
         } else if (event instanceof SpawnPlayerEvent spawn) {
+            final TrackerEntity trackerEntity = new TrackerEntity(spawn.getEntityId(), spawn.getUuid(),
+                    spawn.getX(), spawn.getY(), spawn.getZ());
+            trackerEntity.setPosition(spawn.getX(), spawn.getY(), spawn.getZ());
 
-            this.data.getConnectionTracker().confirm(() -> {
-                final TrackerEntity trackerEntity = new TrackerEntity(spawn.getEntityId(), spawn.getUuid(),
-                        spawn.getX(), spawn.getY(), spawn.getZ());
-                trackerEntity.setPosition(spawn.getX(), spawn.getY(), spawn.getZ());
-
-                this.trackerMap.put(spawn.getEntityId(), trackerEntity);
-            });
+            this.trackerMap.put(spawn.getEntityId(), trackerEntity);
+            this.data.getConnectionTracker().confirm(() -> trackerEntity.setConfirmed(true));
         } else if (event instanceof DestroyEntitiesEvent) {
             for (final int entity : ((DestroyEntitiesEvent) event).getEntityIds()) {
                 this.trackerMap.remove(entity);

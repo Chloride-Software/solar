@@ -23,7 +23,7 @@ import top.solar.anticheat.message.Messages;
 import top.solar.anticheat.net.BrandListener;
 import top.solar.anticheat.util.player.TrackerEntity;
 
-@CommandAlias("solar")
+@CommandAlias("%command")
 public class InfoCommand extends SolarCommand {
     @Subcommand("info")
     @Description("View information about a player")
@@ -66,7 +66,7 @@ public class InfoCommand extends SolarCommand {
                 .format(new Date(data.getConnectionTracker().getLastTransaction()));
 
         this.send(sender,
-                "&6Enabled checks: &e" + data.getChecks().stream().filter(check -> check.isEnabled()).count(),
+                "&6Enabled checks: &e" + data.getParts().size(),
                 "&6Tracked entities: &e" + data.getEntityTracker().getTrackerMap().size(),
                 "&6Last transaction: &e" + lastTransaction,
                 "&6Last target: &e" + lastTarget,

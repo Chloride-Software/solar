@@ -145,6 +145,9 @@ public enum SolarMain {
     }
 
     private void registerCommands() {
+        get(PaperCommandManager.class).getCommandReplacements()
+                .addReplacement("command", this.plugin.getConfig().getString("command", "solar"));
+
         Arrays.asList(
                 new HelpCommand(),
                 new VersionCommand(),

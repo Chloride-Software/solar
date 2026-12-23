@@ -1,0 +1,74 @@
+# Solar AntiCheat configuration
+# Per-check settings are in checks.yml
+# "(planned)" means Solar does not read the setting yet
+
+# Used for updates, do not change
+config_version: 1
+
+enforce_latency: true # (planned)
+unstable_connection_limit: 2750 # (planned)
+
+# Seconds a player may leave a transaction unanswered before being kicked (max 120)
+timed_out_limit: 25
+
+detect_and_prevent_backtrack: true # (planned)
+attached_entities: false # (planned)
+
+filters:
+  health: true # (planned)
+  absorption: true # (planned)
+
+# Severe, Moderate, Balanced, Permissive, Lenient
+movement_tolerance: "Moderate" # (planned)
+# Severe, Moderate, Balanced, Permissive, Lenient, Disabled
+blink_prevention_tolerance: "Moderate" # (planned)
+# None, Careful, Performant
+simulation_performance_mode: "None" # (planned)
+world_cache: false # (planned)
+
+prevent_air_place: false # (planned)
+prevent_breaking_surrounded: true # (planned)
+prevent_phase: true # (planned)
+solar_profiler: true # (planned)
+prevent_no_slowdown: true # (planned)
+experimental_detections: true # (planned)
+
+# Turn alerts on at join for players with solar.alerts
+enable_alerts_automatically: true
+enable_mitigations_automatically: false # (planned)
+
+# Players with solar.bypass are not flagged
+exempt_permission: false
+
+# Run when a staff member clicks an alert
+click_command: "/tp {player}"
+
+# Used when a check has punish enabled and no commands of its own
+ban_commands:
+  - "ban {player} 10d Cheating"
+# Seconds between punishments for the same player
+ban_cool_down: 5
+
+kick_commands: # (planned)
+  - "kick {player} Cheating"
+kick_cool_down: 5 # (planned)
+
+# Name of the main command (restart required)
+command: "solar"
+
+cps_limit: 25.0 # (planned)
+right_cps_limit: 25.0 # (planned)
+mitigate_auto_clickers: true # (planned)
+allow_auto_clickers: false # (planned)
+allow_chest_stealers: false # (planned)
+time_based_detections: true # (planned)
+exempt_elytra: false # (planned)
+
+developer_mode: false # (planned)
+developer_metadata: # (planned)
+  - "NONE"
+
+file_logging: # (planned)
+  enabled: true
+  log_expiration: 3
+  submission_interval: 10

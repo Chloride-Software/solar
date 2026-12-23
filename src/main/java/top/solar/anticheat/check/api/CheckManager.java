@@ -2,97 +2,101 @@ package top.solar.anticheat.check.api;
 
 import lombok.Getter;
 import lombok.SneakyThrows;
+import top.solar.anticheat.SolarMain;
+import top.solar.anticheat.check.Category;
 import top.solar.anticheat.check.Check;
-import top.solar.anticheat.check.api.annotations.CheckManifest;
-import top.solar.anticheat.check.impl.aim.AimA;
-import top.solar.anticheat.check.impl.aim.AimB;
-import top.solar.anticheat.check.impl.aura.AuraA;
-import top.solar.anticheat.check.impl.aura.AuraC;
-import top.solar.anticheat.check.impl.autoclicker.AutoClickerA;
-import top.solar.anticheat.check.impl.flight.FlightA;
-import top.solar.anticheat.check.impl.flight.FlightB;
-import top.solar.anticheat.check.impl.flight.FlightC;
-import top.solar.anticheat.check.impl.flight.FlightD;
-import top.solar.anticheat.check.impl.groundspoof.GroundSpoofA;
-import top.solar.anticheat.check.impl.hitbox.HitboxA;
-import top.solar.anticheat.check.impl.interact.InteractA;
-import top.solar.anticheat.check.impl.interact.InteractB;
-import top.solar.anticheat.check.impl.interact.InteractC;
-import top.solar.anticheat.check.impl.protocol.*;
-import top.solar.anticheat.check.impl.protocol.*;
-import top.solar.anticheat.check.impl.scaffold.ScaffoldA;
-import top.solar.anticheat.check.impl.speed.SpeedA;
-import top.solar.anticheat.check.impl.speed.SpeedB;
-import top.solar.anticheat.check.impl.timer.TimerA;
-import top.solar.anticheat.check.impl.velocity.VelocityA;
-import top.solar.anticheat.check.impl.velocity.VelocityB;
-import top.solar.anticheat.check.impl.velocity.VelocityC;
+import top.solar.anticheat.check.Part;
+import top.solar.anticheat.check.api.annotations.PartInfo;
+import top.solar.anticheat.check.impl.movement.GravityPart;
+import top.solar.anticheat.check.impl.movement.JumpPart;
+import top.solar.anticheat.check.impl.movement.StepPart;
+import top.solar.anticheat.check.impl.movement.FallPart;
+import top.solar.anticheat.check.impl.movement.SpeedPart;
+import top.solar.anticheat.check.impl.movement.FrictionPart;
+import top.solar.anticheat.check.impl.velocity.HorizontalPart;
+import top.solar.anticheat.check.impl.velocity.VerticalPart;
+import top.solar.anticheat.check.impl.velocity.VerticalDecayPart;
+import top.solar.anticheat.check.impl.groundspoof.ClaimPart;
+import top.solar.anticheat.check.impl.tickspeed.BalancePart;
+import top.solar.anticheat.check.impl.reach.HitboxPart;
+import top.solar.anticheat.check.impl.killaura.MultiTargetPart;
+import top.solar.anticheat.check.impl.killaura.NoSwingPart;
+import top.solar.anticheat.check.impl.killaura.SwingStreakPart;
+import top.solar.anticheat.check.impl.killaura.WhilePlacingPart;
+import top.solar.anticheat.check.impl.combat.RoundingPart;
+import top.solar.anticheat.check.impl.combat.ConstantPart;
+import top.solar.anticheat.check.impl.autoclicker.RatePart;
+import top.solar.anticheat.check.impl.scaffold.DownwardsPart;
+import top.solar.anticheat.check.impl.blockinteract.PlacementPart;
+import top.solar.anticheat.check.impl.blockinteract.BaritonePart;
+import top.solar.anticheat.check.impl.protocol.PitchPart;
+import top.solar.anticheat.check.impl.protocol.SelfInteractPart;
+import top.solar.anticheat.check.impl.protocol.PostAttackPart;
+import top.solar.anticheat.check.impl.protocol.PostSwingPart;
+import top.solar.anticheat.check.impl.protocol.PostDigPart;
+import top.solar.anticheat.check.impl.protocol.PostPlacePart;
+import top.solar.anticheat.check.impl.protocol.DuplicateKeepAlivePart;
+import top.solar.anticheat.config.ConfigManager;
 import top.solar.anticheat.data.PlayerData;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 @Getter
 public final class CheckManager {
-    private final List<Class<?>> checks = new ArrayList<>();
-
-    public CheckManager() {
-        this.checks.add(AimA.class);
-        this.checks.add(AimB.class);
-
-        this.checks.add(AuraA.class);
-        this.checks.add(AuraC.class);
-
-        this.checks.add(AutoClickerA.class);
-
-        this.checks.add(FlightA.class);
-        this.checks.add(FlightB.class);
-        this.checks.add(FlightC.class);
-        this.checks.add(FlightD.class);
-
-        this.checks.add(GroundSpoofA.class);
-
-        this.checks.add(HitboxA.class);
-
-        this.checks.add(InteractA.class);
-        this.checks.add(InteractB.class);
-        this.checks.add(InteractC.class);
-
-        this.checks.add(ProtocolA.class);
-        this.checks.add(ProtocolB.class);
-        this.checks.add(ProtocolC.class);
-        this.checks.add(ProtocolD.class);
-        this.checks.add(ProtocolE.class);
-        this.checks.add(ProtocolF.class);
-        this.checks.add(ProtocolG.class);
-        this.checks.add(ProtocolH.class);
-
-        this.checks.add(ScaffoldA.class);
-
-        this.checks.add(SpeedA.class);
-        this.checks.add(SpeedB.class);
-
-        this.checks.add(TimerA.class);
-
-        this.checks.add(VelocityA.class);
-        this.checks.add(VelocityB.class);
-        this.checks.add(VelocityC.class);
-    }
+    private final List<Class<? extends Part>> parts = List.of(
+            GravityPart.class,
+            JumpPart.class,
+            StepPart.class,
+            FallPart.class,
+            SpeedPart.class,
+            FrictionPart.class,
+            HorizontalPart.class,
+            VerticalPart.class,
+            VerticalDecayPart.class,
+            ClaimPart.class,
+            BalancePart.class,
+            HitboxPart.class,
+            MultiTargetPart.class,
+            NoSwingPart.class,
+            SwingStreakPart.class,
+            WhilePlacingPart.class,
+            RoundingPart.class,
+            ConstantPart.class,
+            RatePart.class,
+            DownwardsPart.class,
+            PlacementPart.class,
+            BaritonePart.class,
+            PitchPart.class,
+            SelfInteractPart.class,
+            PostAttackPart.class,
+            PostSwingPart.class,
+            PostDigPart.class,
+            PostPlacePart.class,
+            DuplicateKeepAlivePart.class
+    );
 
     @SneakyThrows
-    public List<Check> loadChecks(final PlayerData data) {
-        final List<Check> checkList = new ArrayList<>();
+    public List<Part> loadParts(final PlayerData data) {
+        final Map<String, Boolean> enabled = SolarMain.get(ConfigManager.class).getEnabledMap();
+        final Map<Category, Check> checks = new EnumMap<>(Category.class);
+        final List<Part> loaded = new ArrayList<>();
 
-        for (final Class<?> check : this.checks) {
-            final CheckManifest manifest = check.getAnnotation(CheckManifest.class);
+        for (final Class<? extends Part> type : this.parts) {
+            final PartInfo info = type.getAnnotation(PartInfo.class);
+            final String name = info.category().getDisplayName();
 
-            if (manifest != null && !data.getVersion().supports(manifest.support())) {
-                continue;
-            }
+            if (!data.getVersion().supports(info.support())
+                    || !enabled.get(name)
+                    || !enabled.get(name + "." + info.name())) continue;
 
-            checkList.add((Check) check.getConstructor(PlayerData.class).newInstance(data));
+            final Part part = type.getConstructor(PlayerData.class).newInstance(data);
+            part.setCheck(checks.computeIfAbsent(info.category(), category -> new Check(data, category)));
+            loaded.add(part);
         }
 
-        return checkList;
+        return loaded;
     }
 }

@@ -7,7 +7,7 @@ import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import lombok.Getter;
 import lombok.Setter;
 import top.solar.anticheat.SolarMain;
-import top.solar.anticheat.check.Check;
+import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.api.CheckManager;
 import top.solar.anticheat.check.type.PacketCheck;
 import top.solar.anticheat.check.type.PositionCheck;
@@ -50,7 +50,7 @@ public final class PlayerData {
 
     private final ExemptTracker exemptTracker;
 
-    private final List<Check> checks;
+    private final List<Part> parts;
 
     private final List<PacketCheck> packetChecks;
     private final List<PositionCheck> positionChecks;
@@ -88,13 +88,13 @@ public final class PlayerData {
         };
         this.exemptTracker = new ExemptTracker(this);
 
-        this.checks = SolarMain.get(CheckManager.class).loadChecks(this);
+        this.parts = SolarMain.get(CheckManager.class).loadParts(this);
 
-        this.packetChecks = this.checks.stream().filter(check -> check instanceof PacketCheck)
+        this.packetChecks = this.parts.stream().filter(check -> check instanceof PacketCheck)
                 .map(check -> ((PacketCheck) check)).collect(Collectors.toList());
-        this.positionChecks = this.checks.stream().filter(check -> check instanceof PositionCheck)
+        this.positionChecks = this.parts.stream().filter(check -> check instanceof PositionCheck)
                 .map(check -> ((PositionCheck) check)).collect(Collectors.toList());
-        this.rotationChecks = this.checks.stream().filter(check -> check instanceof RotationCheck)
+        this.rotationChecks = this.parts.stream().filter(check -> check instanceof RotationCheck)
                 .map(check -> ((RotationCheck) check)).collect(Collectors.toList());
     }
 

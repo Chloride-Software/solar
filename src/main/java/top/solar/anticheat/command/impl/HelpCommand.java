@@ -9,7 +9,7 @@ import org.bukkit.command.CommandSender;
 import top.solar.anticheat.command.SolarCommand;
 import top.solar.anticheat.message.Messages;
 
-@CommandAlias("solar")
+@CommandAlias("%command")
 public class HelpCommand extends SolarCommand {
     @Default
     @CommandPermission("solar.command")

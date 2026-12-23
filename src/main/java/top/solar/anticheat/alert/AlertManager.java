@@ -6,6 +6,7 @@ import top.solar.anticheat.alert.alert.AlertHandlerFactory;
 import top.solar.anticheat.alert.punish.PunishmentHandler;
 import top.solar.anticheat.alert.punish.PunishmentHandlerFactory;
 import top.solar.anticheat.check.Check;
+import top.solar.anticheat.check.Part;
 
 
 public class AlertManager {
@@ -14,7 +15,7 @@ public class AlertManager {
             .setTesting(SolarMain.TEST_MODE)
             .build();
 
-    public void handleAlert(final Check check, final int violations, final String debug) {
+    public void handleAlert(final Part check, final int violations, final String debug) {
         this.alertHandler.handle(SolarMain.get(ViewerSettings.class).getAlertViewers(), check, violations, debug);
     }
 
