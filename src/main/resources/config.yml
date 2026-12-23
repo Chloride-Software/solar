@@ -5,6 +5,9 @@
 # Used for updates, do not change
 config_version: 1
 
+# Teleport players back on Movement, Velocity and GroundSpoof flags (1.8 clients)
+setbacks: true
+
 enforce_latency: true # (planned)
 unstable_connection_limit: 2750 # (planned)
 

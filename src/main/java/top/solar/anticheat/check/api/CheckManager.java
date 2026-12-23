@@ -36,8 +36,8 @@ import top.solar.anticheat.check.impl.protocol.PostSwingPart;
 import top.solar.anticheat.check.impl.protocol.PostDigPart;
 import top.solar.anticheat.check.impl.protocol.PostPlacePart;
 import top.solar.anticheat.check.impl.protocol.DuplicateKeepAlivePart;
-import top.solar.anticheat.config.ConfigManager;
-import top.solar.anticheat.data.PlayerData;
+import top.solar.anticheat.server.config.ConfigManager;
+import top.solar.anticheat.player.PlayerData;
 
 import java.util.ArrayList;
 import java.util.EnumMap;

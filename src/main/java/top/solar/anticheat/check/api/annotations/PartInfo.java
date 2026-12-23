@@ -2,7 +2,7 @@ package top.solar.anticheat.check.api.annotations;
 
 import top.solar.anticheat.check.Category;
 import top.solar.anticheat.check.api.enums.CheckState;
-import top.solar.anticheat.version.ProtocolSupport;
+import top.solar.anticheat.network.version.ProtocolSupport;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

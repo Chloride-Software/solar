@@ -1,7 +1,7 @@
 package top.solar.anticheat;
 
 import org.bukkit.plugin.java.JavaPlugin;
-import top.solar.anticheat.net.PacketEventsLifecycle;
+import top.solar.anticheat.network.PacketEventsLifecycle;
 
 public final class SolarPlugin extends JavaPlugin {
     @Override

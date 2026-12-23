@@ -4,11 +4,11 @@ import top.solar.anticheat.check.Category;
 import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.api.annotations.PartInfo;
 import top.solar.anticheat.check.type.PacketCheck;
-import top.solar.anticheat.core.event.AcPacketEvent;
-import top.solar.anticheat.data.PlayerData;
-import top.solar.anticheat.version.ProtocolSupport;
-import top.solar.anticheat.core.event.packet.client.BlockPlaceEvent;
-import top.solar.anticheat.core.event.type.Face;
+import top.solar.anticheat.network.event.AcPacketEvent;
+import top.solar.anticheat.player.PlayerData;
+import top.solar.anticheat.network.version.ProtocolSupport;
+import top.solar.anticheat.network.event.packet.client.BlockPlaceEvent;
+import top.solar.anticheat.network.event.type.Face;
 
 @PartInfo(category = Category.SCAFFOLD, name = "Downwards", description = "Checks for downwards scaffold.")
 public class DownwardsPart extends Part implements PacketCheck {

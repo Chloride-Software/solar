@@ -1,9 +1,9 @@
 package top.solar.anticheat.util.player;
 
 import lombok.experimental.UtilityClass;
-import top.solar.anticheat.core.event.packet.server.AttributeSnapshot;
-import top.solar.anticheat.core.event.type.EffectType;
-import top.solar.anticheat.data.PlayerData;
+import top.solar.anticheat.network.event.packet.server.AttributeSnapshot;
+import top.solar.anticheat.network.event.type.EffectType;
+import top.solar.anticheat.player.PlayerData;
 
 @UtilityClass
 public final class PlayerUtil {

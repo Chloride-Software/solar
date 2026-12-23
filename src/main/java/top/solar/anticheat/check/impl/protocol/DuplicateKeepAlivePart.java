@@ -4,10 +4,10 @@ import top.solar.anticheat.check.Category;
 import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.api.annotations.PartInfo;
 import top.solar.anticheat.check.type.PacketCheck;
-import top.solar.anticheat.core.event.AcPacketEvent;
-import top.solar.anticheat.data.PlayerData;
-import top.solar.anticheat.version.ProtocolSupport;
-import top.solar.anticheat.core.event.packet.client.ClientKeepAliveEvent;
+import top.solar.anticheat.network.event.AcPacketEvent;
+import top.solar.anticheat.player.PlayerData;
+import top.solar.anticheat.network.version.ProtocolSupport;
+import top.solar.anticheat.network.event.packet.client.ClientKeepAliveEvent;
 
 @PartInfo(category = Category.INVALID_PROTOCOL, name = "DuplicateKeepAlive", description = "Checks for duplicated packet ids", support = ProtocolSupport.ALL)
 public class DuplicateKeepAlivePart extends Part implements PacketCheck {

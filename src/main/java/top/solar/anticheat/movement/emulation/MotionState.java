@@ -1,0 +1,19 @@
+package top.solar.anticheat.movement.emulation;
+
+public record MotionState(Box box, double motionX, double motionY, double motionZ, boolean onGround, int jumpTicks) {
+    public double x() {
+        return this.box.x();
+    }
+
+    public double y() {
+        return this.box.minY();
+    }
+
+    public double z() {
+        return this.box.z();
+    }
+
+    public MotionState withMotion(final double x, final double y, final double z) {
+        return new MotionState(this.box, x, y, z, this.onGround, this.jumpTicks);
+    }
+}

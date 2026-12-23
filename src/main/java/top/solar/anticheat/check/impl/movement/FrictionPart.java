@@ -4,9 +4,9 @@ import top.solar.anticheat.check.Category;
 import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.api.annotations.PartInfo;
 import top.solar.anticheat.check.type.PositionCheck;
-import top.solar.anticheat.data.PlayerData;
-import top.solar.anticheat.exempt.ExemptType;
-import top.solar.anticheat.update.PositionUpdate;
+import top.solar.anticheat.player.PlayerData;
+import top.solar.anticheat.player.exempt.ExemptType;
+import top.solar.anticheat.movement.update.PositionUpdate;
 
 /**
  * Check to detect horizontal movement modifications.
@@ -24,7 +24,7 @@ public final class FrictionPart extends Part implements PositionCheck {
         final double smallest = data.getEmulationTracker().getDistance();
         final double compensation = 0.03D * data.getPositionTracker().getDelayedFlyingTicks();
 
-        final double max = data.getExemptTracker().isExempt(ExemptType.SLOW) ? compensation : 1.0E-14D;
+        final double max = data.getExemptTracker().isExempt(ExemptType.SLOW) ? compensation : 1.0E-8D;
 
         final boolean invalid = smallest > max;
         final boolean exempt = this.isExempt(

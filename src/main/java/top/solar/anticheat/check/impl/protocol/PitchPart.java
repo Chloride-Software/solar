@@ -4,10 +4,10 @@ import top.solar.anticheat.check.Category;
 import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.api.annotations.PartInfo;
 import top.solar.anticheat.check.type.RotationCheck;
-import top.solar.anticheat.data.PlayerData;
-import top.solar.anticheat.exempt.ExemptType;
-import top.solar.anticheat.version.ProtocolSupport;
-import top.solar.anticheat.update.RotationUpdate;
+import top.solar.anticheat.player.PlayerData;
+import top.solar.anticheat.player.exempt.ExemptType;
+import top.solar.anticheat.network.version.ProtocolSupport;
+import top.solar.anticheat.movement.update.RotationUpdate;
 
 @PartInfo(category = Category.INVALID_PROTOCOL, name = "Pitch", description = "Detects pitch over 90.", support = ProtocolSupport.ALL)
 public final class PitchPart extends Part implements RotationCheck {

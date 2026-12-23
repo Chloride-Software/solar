@@ -4,11 +4,11 @@ import top.solar.anticheat.check.Category;
 import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.api.annotations.PartInfo;
 import top.solar.anticheat.check.type.PacketCheck;
-import top.solar.anticheat.core.event.AcPacketEvent;
-import top.solar.anticheat.data.PlayerData;
-import top.solar.anticheat.version.ProtocolSupport;
-import top.solar.anticheat.core.event.packet.client.FlyingEvent;
-import top.solar.anticheat.core.event.packet.client.BlockDigEvent;
+import top.solar.anticheat.network.event.AcPacketEvent;
+import top.solar.anticheat.player.PlayerData;
+import top.solar.anticheat.network.version.ProtocolSupport;
+import top.solar.anticheat.network.event.packet.client.FlyingEvent;
+import top.solar.anticheat.network.event.packet.client.BlockDigEvent;
 
 @PartInfo(category = Category.INVALID_PROTOCOL, name = "PostDig", description = "Detects post dig.")
 public final class PostDigPart extends Part implements PacketCheck {

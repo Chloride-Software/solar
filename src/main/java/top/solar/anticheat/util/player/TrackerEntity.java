@@ -10,11 +10,8 @@ import java.util.UUID;
 public final class TrackerEntity {
     private final int entityId;
     private final UUID uuid;
-
-    private volatile boolean confirmed;
-
     public double serverPosX, serverPosY, serverPosZ;
-
+    private volatile boolean confirmed;
     private double posX, posY, posZ;
     private double lastPosX, lastPosY, lastPosZ;
 

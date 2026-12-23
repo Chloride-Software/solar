@@ -4,9 +4,9 @@ import top.solar.anticheat.check.Category;
 import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.api.annotations.PartInfo;
 import top.solar.anticheat.check.type.PositionCheck;
-import top.solar.anticheat.data.PlayerData;
-import top.solar.anticheat.exempt.ExemptType;
-import top.solar.anticheat.update.PositionUpdate;
+import top.solar.anticheat.player.PlayerData;
+import top.solar.anticheat.player.exempt.ExemptType;
+import top.solar.anticheat.movement.update.PositionUpdate;
 
 @PartInfo(category = Category.GROUND_SPOOF, name = "Claim", description = "Checks for ground spoof.")
 public final class ClaimPart extends Part implements PositionCheck {

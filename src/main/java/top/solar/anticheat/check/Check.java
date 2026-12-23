@@ -2,9 +2,9 @@ package top.solar.anticheat.check;
 
 import lombok.Getter;
 import top.solar.anticheat.SolarMain;
-import top.solar.anticheat.alert.AlertManager;
-import top.solar.anticheat.config.ConfigManager;
-import top.solar.anticheat.data.PlayerData;
+import top.solar.anticheat.server.alert.AlertManager;
+import top.solar.anticheat.server.config.ConfigManager;
+import top.solar.anticheat.player.PlayerData;
 
 import java.util.List;
 
@@ -45,6 +45,7 @@ public final class Check {
         final int current = ++this.violations;
 
         alertManager.handleAlert(part, current, debug);
+        this.data.getSetbackHandler().request(this.category);
 
         if (current >= this.maxVl && !this.punished) {
             this.punished = true;

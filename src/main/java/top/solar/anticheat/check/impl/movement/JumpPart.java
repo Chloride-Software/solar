@@ -4,10 +4,10 @@ import top.solar.anticheat.check.Category;
 import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.api.annotations.PartInfo;
 import top.solar.anticheat.check.type.PositionCheck;
-import top.solar.anticheat.data.PlayerData;
-import top.solar.anticheat.exempt.ExemptType;
-import top.solar.anticheat.update.PositionUpdate;
-import top.solar.anticheat.core.event.type.EffectType;
+import top.solar.anticheat.player.PlayerData;
+import top.solar.anticheat.player.exempt.ExemptType;
+import top.solar.anticheat.movement.update.PositionUpdate;
+import top.solar.anticheat.network.event.type.EffectType;
 
 /**
  * Check to detect invalid jump motion and unusual block placements that could indicate flight.

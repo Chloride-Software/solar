@@ -2,7 +2,7 @@ package top.solar.anticheat.util.player;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import top.solar.anticheat.data.PlayerData;
+import top.solar.anticheat.player.PlayerData;
 
 @Getter
 @RequiredArgsConstructor
