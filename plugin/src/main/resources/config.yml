@@ -1,0 +1,118 @@
+# Solar AntiCheat configuration
+# Per-check settings are in checks.yml
+
+# Used for updates, do not change
+config_version: 1
+
+# A security measure that enhances the latency experienced by players during high network latency
+# to deter cheating and misuse.
+enforce_latency: true
+
+# A security measure allowing Solar to kick players if their average latency is above this limit for a long period of time.
+unstable_connection_limit: 2750
+
+# A security measure to kick players if they do not respond to the server for the specified amount of time, in seconds.
+# This value cannot be above 120, if defined above 120, it will be set to 120.
+timed_out_limit: 25
+
+# A security measure to limit and block cheaters exploiting latency to extend their attack range
+# by artificially keeping their target closer through connection pauses or delays to gain a combat advantage.
+detect_and_prevent_backtrack: true
+
+# The purpose of this function is to stop cheaters from gathering important information that could give them an unfair advantage.
+filters:
+  # The player health status will be hidden from every other player.
+  health: true
+
+  # The player additional-health (absorption) status will be hidden from every other player.
+  absorption: true
+
+# The Moderate tolerance level will be applied by default in case of a typo.
+# Severe: Zero tolerance, may cause false positives
+# Moderate: Similar to severe but provides a tiny margin of error
+# Balanced: Rare false positives, may create small movement bypasses
+# Permissive: Significantly reduce false positives, may create movement bypasses
+# Lenient: The risk of false positives is greatly reduced, but it may result in significant movement bypasses
+movement_tolerance: "Moderate"
+
+# The Moderate tolerance level will be applied by default in case of a typo.
+# Available options are Severe, Moderate, Balanced, Permissive, Lenient and Disabled
+blink_prevention_tolerance: "Moderate"
+
+# This option toggles performance shortcut for the movement simulation algorithms.
+# In exchange, this may create rare false flags with collisions and other edge cases.
+# Prior to reporting a bug, ensure that the option is set to 'None'.
+#
+# This feature is not fully implemented, keep it as "None" for the time being.
+simulation_performance_mode: "None"
+
+# This feature allows Solar to store blocks near a player for longer than a single tick-loop,
+# decreasing the cost of block cache and collision. This feature is still experimental.
+world_cache: false
+
+# Prevent players from placing blocks against air or liquids, this is only needed for 1.9+ servers.
+prevent_air_place: false
+
+# Prevent players from breaking blocks which are fully surrounded by full blocks.
+prevent_breaking_surrounded: true
+
+# Prevent players from entering full blocks with cheats such as phase.
+# This feature is still experimental.
+prevent_phase: true
+
+# Solar will monitor timings for its own components and slightly use CPU. This option does not support reload.
+solar_profiler: true
+
+prevent_no_slowdown: true
+experimental_detections: true
+setbacks: true
+
+# These options will automatically enable alerts to players having the solar.alerts permission every time
+# they join the server. They can manually disable them using /solar alerts.
+#
+# The option for mitigations applies the same way, just with the command being /solar mitigation.
+enable_alerts_automatically: true
+enable_mitigations_automatically: false
+
+# Players with solar.bypass are not flagged
+exempt_permission: false
+
+# Run when a staff member clicks an alert
+click_command: "/tp {player}"
+
+# {reason} is "Cheating" unless another plugin changes it through the API
+ban_commands:
+  - "ban {player} 10d {reason}"
+
+kick_commands:
+  - "kick {player} {reason}"
+
+ban_cool_down: 5
+kick_cool_down: 5
+
+command: "solar"
+
+cps_limit: 25.0
+right_cps_limit: 25.0
+
+# Setting this to `false` will make Solar not apply any combat mitigation for auto clicker checks
+# (the click speed limit mitigation from above will remain).
+mitigate_auto_clickers: true
+
+# Setting this to `true` will disable ALL auto clicker checks
+# (the click speed limit from above will remain)
+# and their corresponding mitigations.
+allow_auto_clickers: false
+
+allow_chest_stealers: false
+time_based_detections: true # Experimental, keep this enabled please!
+exempt_elytra: false
+
+developer_mode: false
+developer_metadata: # (planned)
+  - "NONE"
+
+file_logging:
+  enabled: true
+  log_expiration: 3
+  submission_interval: 10
