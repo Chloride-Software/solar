@@ -283,22 +283,32 @@ public final class EmulationTracker extends Tracker {
     private MotionState resync(final CollisionWorld world, final MovementTarget target, final MotionState closest) {
         final PositionTracker position = this.data.getPositionTracker();
         final Box box = Box.of(target.x(), target.y(), target.z());
-        final double predictedY = target.onGround() ? RESTING_MOTION : closest.motionY();
+        final boolean grounded = target.onGround() && (closest.onGround() || this.isSupported(world, box));
+        final double predictedY = grounded ? RESTING_MOTION : closest.motionY();
 
         if (this.isReliable() && !this.isUncertain() && !this.isSettling()) {
-            return new MotionState(box, closest.motionX(), predictedY, closest.motionZ(), target.onGround(), closest.jumpTicks());
+            return new MotionState(box, closest.motionX(), predictedY, closest.motionZ(), grounded, closest.jumpTicks());
         }
 
         final float friction = position.isLastOnGround()
                 ? world.slipperiness(position.getLastX(), position.getLastY(), position.getLastZ()) * 0.91F
                 : 0.91F;
-        final double motionY = target.onGround() || this.verticalDistance < SAME_HEIGHT
+        final double motionY = grounded || this.verticalDistance < SAME_HEIGHT
                 ? predictedY : (position.getDeltaY() - 0.08D) * 0.9800000190734863D;
 
         final double drag = friction * Math.pow(0.4D, world.soulSand(box));
 
         return new MotionState(box, position.getDeltaX() * drag, motionY, position.getDeltaZ() * drag,
-                target.onGround(), this.state.jumpTicks());
+                grounded, this.state.jumpTicks());
+    }
+
+    private boolean isSupported(final CollisionWorld world, final Box box) {
+        final Box feet = new Box(box.minX() + ROUNDING, box.minY() - UNREPORTED - ROUNDING, box.minZ() + ROUNDING,
+                box.maxX() - ROUNDING, box.minY(), box.maxZ() - ROUNDING);
+        final Set<BlockPos> pending = this.data.getPendingBlockTracker().near(box);
+
+        return !world.boxes(feet).isEmpty()
+                || !pending.isEmpty() && !new PendingCollisionWorld(world, pending, true).boxes(feet).isEmpty();
     }
 
     private record Attempt(MotionState start, CollisionWorld world) {
