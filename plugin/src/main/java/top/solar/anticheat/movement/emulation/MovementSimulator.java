@@ -92,8 +92,6 @@ public class MovementSimulator {
                 x = shrink(x);
                 z = shrink(z);
             }
-            motionX = x;
-            motionZ = z;
         }
 
         final List<Box> boxes = world.boxes(start.extend(x, motionY, z));
@@ -134,9 +132,14 @@ public class MovementSimulator {
         if (z != movedZ) motionZ = 0.0D;
         if (motionY != movedY) motionY = 0.0D;
 
+        for (int i = world.soulSand(box); i > 0; i--) {
+            motionX *= 0.4D;
+            motionZ *= 0.4D;
+        }
+
         float friction = 0.91F;
-        if (onGround) {
-            friction = world.slipperiness(box.x(), box.minY(), box.z()) * 0.91F;
+        if (state.onGround()) {
+            friction = world.slipperiness(state.x(), state.y(), state.z()) * 0.91F;
         }
 
         motionY -= 0.08D;

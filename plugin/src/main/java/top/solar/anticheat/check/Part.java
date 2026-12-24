@@ -61,6 +61,10 @@ public abstract class Part {
         this.check.flag(this, debug, false);
     }
 
+    protected final void setback(final String debug) {
+        this.check.setback(this, debug);
+    }
+
     protected final boolean prevent(final String debug) {
         return this.check.prevent(this, debug);
     }

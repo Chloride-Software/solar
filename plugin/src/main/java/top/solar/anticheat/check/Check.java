@@ -78,6 +78,12 @@ public final class Check {
         return true;
     }
 
+    public synchronized void setback(final Part part, final String debug) {
+        if (this.isIgnored() || !this.data.getSetbackHandler().handles(this.category)) return;
+
+        if (this.mitigate(part, debug)) this.data.getSetbackHandler().request(this.category);
+    }
+
     public synchronized int getViolations() {
         this.applyDecay();
 

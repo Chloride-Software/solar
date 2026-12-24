@@ -1,5 +1,7 @@
 package top.solar.anticheat.movement.collision.impl;
 
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import lombok.Getter;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -7,6 +9,8 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import top.solar.anticheat.movement.collision.Box;
 import top.solar.anticheat.movement.collision.CollisionWorld;
+import top.solar.anticheat.movement.collision.shape.BlockShapes;
+import top.solar.anticheat.movement.collision.shape.BlockView;
 import top.solar.anticheat.util.mcp.MathHelper;
 import top.solar.anticheat.util.world.BlockUtil;
 
@@ -16,9 +20,14 @@ import java.util.List;
 import java.util.Map;
 
 @Getter
-public final class BukkitCollisionWorld implements CollisionWorld {
+public final class BukkitCollisionWorld implements CollisionWorld, BlockView {
+    private static final BlockShapes SHAPES = BlockShapes.load();
+    private static final double EDGE = 0.001D;
+
+    private final boolean legacyIds = PacketEvents.getAPI().getServerManager().getVersion().isOlderThan(ServerVersion.V_1_13);
     private final World world;
     private final Map<Location, List<Box>> cache = new HashMap<>();
+    private final Map<Location, String> names = new HashMap<>();
 
     public BukkitCollisionWorld(final World world) {
         this.world = world;
@@ -43,13 +52,24 @@ public final class BukkitCollisionWorld implements CollisionWorld {
 
     @Override
     public float slipperiness(final double x, final double y, final double z) {
-        final Block block = BlockUtil.getBlockAsync(new Location(this.world, Math.floor(x), Math.floor(y) - 1, Math.floor(z)));
-        if (block == null) return 0.6F;
-
-        final String name = block.getType().name();
+        final String name = this.name(MathHelper.floor_double(x), MathHelper.floor_double(y) - 1, MathHelper.floor_double(z));
         if (name.equals("SLIME_BLOCK")) return 0.8F;
 
         return name.equals("ICE") || name.equals("PACKED_ICE") ? 0.98F : 0.6F;
+    }
+
+    @Override
+    public int soulSand(final Box box) {
+        final int y = MathHelper.floor_double(box.minY() + EDGE);
+        int count = 0;
+
+        for (int x = MathHelper.floor_double(box.minX() + EDGE); x <= MathHelper.floor_double(box.maxX() - EDGE); ++x) {
+            for (int z = MathHelper.floor_double(box.minZ() + EDGE); z <= MathHelper.floor_double(box.maxZ() - EDGE); ++z) {
+                if (this.name(x, y, z).equals("SOUL_SAND")) ++count;
+            }
+        }
+
+        return count;
     }
 
     @Override
@@ -57,8 +77,39 @@ public final class BukkitCollisionWorld implements CollisionWorld {
         return this.world.isChunkLoaded(MathHelper.floor_double(x) >> 4, MathHelper.floor_double(z) >> 4);
     }
 
+    @Override
     @SuppressWarnings("deprecation")
+    public int id(final int x, final int y, final int z) {
+        final Block block = BlockUtil.getBlockAsync(new Location(this.world, x, y, z));
+
+        return block == null ? 0 : block.getTypeId();
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public int data(final int x, final int y, final int z) {
+        final Block block = BlockUtil.getBlockAsync(new Location(this.world, x, y, z));
+
+        return block == null ? 0 : block.getData();
+    }
+
+    private String name(final int x, final int y, final int z) {
+        return this.names.computeIfAbsent(new Location(this.world, x, y, z), location -> {
+            final Block block = BlockUtil.getBlockAsync(location);
+
+            return block == null ? "AIR" : block.getType().name();
+        });
+    }
+
     private List<Box> shape(final Location location) {
+        final int x = location.getBlockX(), y = location.getBlockY(), z = location.getBlockZ();
+        if (!this.legacyIds || !SHAPES.contains(this.id(x, y, z))) return this.approximate(location);
+
+        return SHAPES.resolve(this, x, y, z).stream().map(box -> box.offset(x, y, z)).toList();
+    }
+
+    @SuppressWarnings("deprecation")
+    private List<Box> approximate(final Location location) {
         final Block block = BlockUtil.getBlockAsync(location);
         if (block == null) return List.of();
 

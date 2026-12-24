@@ -113,7 +113,8 @@ public final class SetbackHandler {
 
         if (done) {
             this.sequence.finish();
-            this.stop();
+            this.sequence = null;
+            this.data.getConnectionTracker().confirm(() -> this.active.set(false));
         }
     }
 

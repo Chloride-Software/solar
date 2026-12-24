@@ -6,10 +6,11 @@ import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.movement.collision.Box;
 import top.solar.anticheat.movement.collision.CollisionWorld;
 import top.solar.anticheat.movement.collision.impl.BukkitCollisionWorld;
+import top.solar.anticheat.movement.collision.impl.PendingCollisionWorld;
 import top.solar.anticheat.movement.emulation.MotionState;
-import top.solar.anticheat.movement.emulation.MovementContext;
-import top.solar.anticheat.movement.emulation.MovementInput;
-import top.solar.anticheat.movement.emulation.MovementSimulator;
+import top.solar.anticheat.movement.emulation.MovementConditions;
+import top.solar.anticheat.movement.emulation.MovementSearch;
+import top.solar.anticheat.movement.emulation.MovementTarget;
 import top.solar.anticheat.network.packet.AcPacketEvent;
 import top.solar.anticheat.network.packet.client.FlyingEvent;
 import top.solar.anticheat.network.packet.server.BlockChangeEvent;
@@ -20,19 +21,33 @@ import top.solar.anticheat.server.config.Settings;
 import top.solar.anticheat.user.PlayerData;
 import top.solar.anticheat.user.exempt.ExemptType;
 import top.solar.anticheat.user.tracker.Tracker;
-import top.solar.anticheat.util.math.client.ClientMath;
-import top.solar.anticheat.util.math.client.impl.OptifineMath;
-import top.solar.anticheat.util.math.client.impl.VanillaMath;
+import top.solar.anticheat.util.mcp.BlockPos;
 import top.solar.anticheat.util.player.PlayerUtil;
 import top.solar.anticheat.util.type.Motion;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+
 @Getter
 public final class EmulationTracker extends Tracker {
-    private static final double MATCH = 1.0E-10D;
-    private static final ClientMath[] MATHS = {new VanillaMath(), new OptifineMath()};
+    private static final double RESTING_MOTION = -0.08D * 0.9800000190734863D;
+    private static final double SAME_HEIGHT = 1.0E-5D;
+    private static final double UNREPORTED = 0.03D;
+    private static final double ROUNDING = 1.0E-7D;
+    private static final int SETTLING_TICKS = 5;
+    private static final int MAX_BRANCHES = 8;
+    private static final ExemptType[] UNSIMULATED = {
+            ExemptType.LIQUID, ExemptType.CLIMBABLE, ExemptType.WEB, ExemptType.SLIME, ExemptType.PISTON,
+            ExemptType.FLIGHT, ExemptType.VEHICLE, ExemptType.BOAT, ExemptType.CHUNK, ExemptType.UNSTABLE_BOX
+    };
 
-    private Motion motion = new Motion();
+    private final MovementSearch search = new MovementSearch();
+    private final List<Consumer<Motion>> delayedVelocity = new ArrayList<>();
+
     private double distance = Double.MAX_VALUE;
+    private double verticalDistance;
     private boolean jump;
     private double fallDistance;
 
@@ -40,7 +55,9 @@ public final class EmulationTracker extends Tracker {
     private MotionState state;
     private int matches;
     private volatile MotionState verified;
-    private int math;
+    private boolean afterTeleport;
+    private int settlingTicks;
+    private Step lastStep;
     private BukkitCollisionWorld cachedWorld;
     private int cacheAge;
 
@@ -54,105 +71,181 @@ public final class EmulationTracker extends Tracker {
 
         if (!(event instanceof FlyingEvent flying)) return;
 
-
         final PositionTracker position = this.data.getPositionTracker();
 
         if (this.state == null || position.isTeleported()) {
-            this.state = new MotionState(Box.of(position.getX(), position.getY(), position.getZ()),
-                    0.0D, 0.0D, 0.0D, flying.isOnGround(), 0);
-            this.predicted = this.state;
-            this.verified = this.state;
-            this.distance = 0.0D;
-            this.fallDistance = 0.0D;
+            this.reset(position, flying.isOnGround());
             return;
         }
 
         final Settings settings = SolarMain.get(Settings.class);
         final CollisionWorld world = this.world(settings);
-        final Performance performance = settings.getPerformance();
-        final int maths = performance == Performance.PERFORMANT ? 1 : MATHS.length;
-        final Motion start = new Motion(this.state.motionX(), this.state.motionY(), this.state.motionZ());
-        this.data.getVelocityTracker().getActions().forEach(action -> action.accept(start));
-        final MotionState from = this.state.withMotion(start.getX().get(), start.getY().get(), start.getZ().get());
+        final MovementTarget target = new MovementTarget(position.getX(), position.getY(), position.getZ(),
+                flying.isMoving(), flying.isOnGround());
 
-        final boolean sneaking = this.data.getActionTracker().isSneaking();
-        final boolean attacked = this.data.getActionTracker().getHits() > 0;
-        final float yaw = this.data.getRotationTracker().getYaw();
-        final int jumpBoost = this.data.getAttributeTracker().getPotionLevel(EffectType.JUMP_BOOST);
+        final MovementSearch.Result result = this.emulate(world, target, settings.getPerformance());
+        final MotionState closest = result.state();
+        final boolean matched = target.matches(result.error());
 
-        MotionState best = null;
-        MovementInput bestInput = null;
-        int bestMath = this.math;
-        double bestError = Double.MAX_VALUE;
-
-        search:
-        for (int m = 0; m < maths; m++) {
-            final int index = (this.math + m) % MATHS.length;
-
-            for (int bits = 0; bits < 32; bits++) {
-                final boolean sprint = (bits & 1) != 0;
-                final boolean jumping = (bits & 2) != 0;
-                final boolean using = (bits & 4) != 0;
-                final boolean attack = (bits & 8) != 0;
-
-                final boolean lastSprint = (bits & 16) != 0;
-
-                if (attack && !attacked) continue;
-                if (performance != Performance.NONE && jumping && !from.onGround()) continue;
-                if (performance == Performance.PERFORMANT && lastSprint != sprint) continue;
-
-                final MovementContext context = new MovementContext(world, MATHS[index], yaw,
-                        PlayerUtil.getAttributeSpeed(this.data, lastSprint), jumpBoost);
-
-                for (int forward = -1; forward < 2; forward++) {
-                    for (int strafe = -1; strafe < 2; strafe++) {
-                        if (sprint && forward <= 0) continue;
-
-                        final MovementInput input = new MovementInput(forward, strafe, sprint, lastSprint,
-                                jumping, using, sneaking, attack);
-                        final MotionState result = MovementSimulator.tick(from, input, context);
-                        final double error = this.error(result, flying);
-
-                        if (error < bestError) {
-                            best = result;
-                            bestInput = input;
-                            bestMath = index;
-                            bestError = error;
-                            if (error < 1.0E-20D) break search;
-                        }
-                    }
-                }
-            }
-        }
-
-        this.predicted = best;
-        this.motion = new Motion(best.x() - this.state.x(), 0.0D, best.z() - this.state.z());
-        this.jump = bestInput.jump();
-        this.math = bestMath;
-
-        this.distance = flying.isMoving()
-                ? Math.pow(best.x() - position.getX(), 2) + Math.pow(best.z() - position.getZ(), 2)
-                : 0.0D;
-
-        final boolean matched = flying.isMoving() ? bestError < MATCH : bestError <= 0.03D * 0.03D;
-        this.state = matched ? best : this.resync(world, flying);
-
+        this.predicted = closest;
+        this.jump = result.input().jump();
+        this.distance = flying.isMoving() ? target.horizontalError(closest) : 0.0D;
+        this.verticalDistance = Math.abs(closest.y() - position.getY());
+        this.state = matched ? closest : this.resync(world, target, closest);
         this.matches = matched ? this.matches + 1 : 0;
-        if (this.matches >= 2 || this.data.getExemptTracker().isExempt(ExemptType.LIQUID, ExemptType.CLIMBABLE,
-                ExemptType.WEB, ExemptType.FLIGHT, ExemptType.VEHICLE, ExemptType.SLIME, ExemptType.PISTON,
-                ExemptType.SOUL_SAND, ExemptType.ICE, ExemptType.CHUNK)) {
-            this.verified = this.state;
-        }
+        this.settle(matched);
+        this.afterTeleport = false;
 
-        if (best.onGround() && flying.isOnGround()) {
+        if (this.matches >= 2 || this.data.getExemptTracker().isExempt(UNSIMULATED)) this.verified = this.state;
+
+        if (closest.onGround() && flying.isOnGround()) {
             this.fallDistance = 0.0D;
         } else if (position.getDeltaY() < 0.0D) {
             this.fallDistance -= position.getDeltaY();
         }
     }
 
+    public boolean isReliable() {
+        return !this.data.getExemptTracker().isExempt(UNSIMULATED)
+                && !this.data.getExemptTracker().isExempt(ExemptType.JOIN, ExemptType.TELEPORT, ExemptType.CHUNK_LOADING);
+    }
+
+    public boolean isUncertain() {
+        return !this.data.getPositionTracker().isPosition() || this.data.getExemptTracker().isExempt(ExemptType.SLOW);
+    }
+
+    public boolean isSettling() {
+        return this.settlingTicks > 0;
+    }
+
     public void invalidate() {
         this.cachedWorld = null;
+    }
+
+    private void reset(final PositionTracker position, final boolean onGround) {
+        this.state = new MotionState(Box.of(position.getX(), position.getY(), position.getZ()),
+                0.0D, 0.0D, 0.0D, onGround, 0);
+        this.predicted = this.state;
+        this.verified = this.state;
+        this.matches = 0;
+        this.settlingTicks = 0;
+        this.distance = 0.0D;
+        this.verticalDistance = 0.0D;
+        this.fallDistance = 0.0D;
+        this.delayedVelocity.clear();
+        this.lastStep = null;
+        this.afterTeleport = true;
+    }
+
+    private MovementSearch.Result emulate(final CollisionWorld world, final MovementTarget target,
+                                          final Performance performance) {
+        final MovementConditions conditions = this.conditions();
+        final List<Consumer<Motion>> velocity = List.copyOf(this.data.getVelocityTracker().getActions());
+        final boolean wasDelayed = !this.delayedVelocity.isEmpty();
+
+        final MotionState start = this.accelerate(this.accelerate(this.state, this.delayedVelocity), velocity);
+        this.delayedVelocity.clear();
+
+        final Step previous = this.lastStep;
+        this.lastStep = new Step(start, world, target, conditions);
+
+        MovementSearch.Result best = this.search.closest(start, world, target, conditions, performance);
+        if (target.matches(best.error()) || this.data.getExemptTracker().isExempt(UNSIMULATED)) return best;
+
+        final MotionState shrunk = this.shrink(start);
+        final List<Attempt> attempts = this.alternatives(shrunk, world, target, best.state());
+        if (previous != null && previous.target().moving()) {
+            for (final MotionState branch : this.search.matching(this.shrink(previous.start()), previous.world(), previous.target(),
+                    previous.conditions(), performance, MAX_BRANCHES)) {
+                attempts.add(new Attempt(this.accelerate(branch, velocity), world));
+            }
+        }
+
+        for (final Attempt attempt : attempts) {
+            final MovementSearch.Result result = this.search.closest(attempt.start(), attempt.world(), target, conditions, performance);
+            if (target.matches(result.error())) {
+                this.lastStep = new Step(attempt.start(), attempt.world(), target, conditions);
+                return result;
+            }
+            if (result.error() < best.error()) best = result;
+        }
+
+        if (!velocity.isEmpty() && !wasDelayed) {
+            final MovementSearch.Result result = this.search.closest(this.state, world, target, conditions, performance);
+
+            if (result.error() < best.error()) {
+                this.delayedVelocity.addAll(velocity);
+                return result;
+            }
+        }
+
+        return best;
+    }
+
+    private List<Attempt> alternatives(final MotionState start, final CollisionWorld world, final MovementTarget target,
+                                       final MotionState closest) {
+        final List<Attempt> attempts = new ArrayList<>();
+        final Set<BlockPos> pending = this.data.getPendingBlockTracker().near(start.box());
+
+        attempts.add(new Attempt(start, world));
+        if (this.afterTeleport) attempts.add(new Attempt(start.withGround(!start.onGround()), world));
+
+        if (!pending.isEmpty()) {
+            attempts.add(new Attempt(start, new PendingCollisionWorld(world, pending, true)));
+            attempts.add(new Attempt(start, new PendingCollisionWorld(world, pending, false)));
+        }
+
+        if (this.isSettling()) {
+            for (int axes = 1; axes < 8; axes++) attempts.add(new Attempt(this.collide(start, axes), world));
+        }
+
+        if (this.isUncertain() && Math.abs(closest.y() - target.y()) > UNREPORTED) {
+            for (int corner = 0; corner < 4; corner++) {
+                final double x = (corner & 1) == 0 ? UNREPORTED : -UNREPORTED;
+                final double z = (corner & 2) == 0 ? UNREPORTED : -UNREPORTED;
+                attempts.add(new Attempt(start.withBox(start.box().offset(x, 0.0D, z)), world));
+            }
+        }
+
+        return attempts;
+    }
+
+    private MotionState shrink(final MotionState state) {
+        return state.withBox(state.box().shrink(ROUNDING));
+    }
+
+    private MotionState collide(final MotionState state, final int axes) {
+        return state.withMotion((axes & 1) != 0 ? 0.0D : state.motionX(), (axes & 2) != 0 ? RESTING_MOTION : state.motionY(),
+                (axes & 4) != 0 ? 0.0D : state.motionZ());
+    }
+
+    private void settle(final boolean matched) {
+        if (matched) {
+            this.settlingTicks = 0;
+        } else if (this.isUncertain()) {
+            this.settlingTicks = SETTLING_TICKS;
+        } else if (this.isSettling()) {
+            --this.settlingTicks;
+        }
+    }
+
+    private MovementConditions conditions() {
+        final ActionTracker actions = this.data.getActionTracker();
+        final AttributeTracker attributes = this.data.getAttributeTracker();
+
+        return new MovementConditions(this.data.getRotationTracker().getYaw(),
+                PlayerUtil.getAttributeSpeed(this.data, false), PlayerUtil.getAttributeSpeed(this.data, true),
+                attributes.getPotionLevel(EffectType.JUMP_BOOST), actions.isSneaking(), actions.getHits() > 0,
+                attributes.allowsGroundSpeed(false, true), attributes.allowsGroundSpeed(true, false));
+    }
+
+    private MotionState accelerate(final MotionState state, final List<Consumer<Motion>> actions) {
+        if (actions.isEmpty()) return state;
+
+        final Motion motion = new Motion(state.motionX(), state.motionY(), state.motionZ());
+        actions.forEach(action -> action.accept(motion));
+
+        return state.withMotion(motion.getX().get(), motion.getY().get(), motion.getZ().get());
     }
 
     private BukkitCollisionWorld world(final Settings settings) {
@@ -167,28 +260,30 @@ public final class EmulationTracker extends Tracker {
         return this.cachedWorld;
     }
 
-    private double error(final MotionState result, final FlyingEvent flying) {
+    private MotionState resync(final CollisionWorld world, final MovementTarget target, final MotionState closest) {
         final PositionTracker position = this.data.getPositionTracker();
-        final double x = result.x() - position.getX();
-        final double y = result.y() - position.getY();
-        final double z = result.z() - position.getZ();
-        final double ground = result.onGround() == flying.isOnGround() ? 0.0D : 1.0E-12D;
+        final Box box = Box.of(target.x(), target.y(), target.z());
+        final double predictedY = target.onGround() ? RESTING_MOTION : closest.motionY();
 
-        return x * x + y * y + z * z + ground;
-    }
+        if (this.isReliable() && !this.isUncertain() && !this.isSettling()) {
+            return new MotionState(box, closest.motionX(), predictedY, closest.motionZ(), target.onGround(), closest.jumpTicks());
+        }
 
-    private MotionState resync(final CollisionWorld world, final FlyingEvent flying) {
-        final PositionTracker position = this.data.getPositionTracker();
-        final boolean onGround = flying.isOnGround();
         final float friction = position.isLastOnGround()
                 ? world.slipperiness(position.getLastX(), position.getLastY(), position.getLastZ()) * 0.91F
                 : 0.91F;
-        final double motionY = onGround ? 0.0D : position.getDeltaY();
+        final double motionY = target.onGround() || this.verticalDistance < SAME_HEIGHT
+                ? predictedY : (position.getDeltaY() - 0.08D) * 0.9800000190734863D;
 
-        return new MotionState(Box.of(position.getX(), position.getY(), position.getZ()),
-                position.getDeltaX() * friction,
-                (motionY - 0.08D) * 0.9800000190734863D,
-                position.getDeltaZ() * friction,
-                onGround, this.state.jumpTicks());
+        final double drag = friction * Math.pow(0.4D, world.soulSand(box));
+
+        return new MotionState(box, position.getDeltaX() * drag, motionY, position.getDeltaZ() * drag,
+                target.onGround(), this.state.jumpTicks());
+    }
+
+    private record Attempt(MotionState start, CollisionWorld world) {
+    }
+
+    private record Step(MotionState start, CollisionWorld world, MovementTarget target, MovementConditions conditions) {
     }
 }

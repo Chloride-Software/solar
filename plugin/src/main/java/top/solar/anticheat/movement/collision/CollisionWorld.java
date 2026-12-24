@@ -7,5 +7,7 @@ public interface CollisionWorld {
 
     float slipperiness(double x, double y, double z);
 
+    int soulSand(Box box);
+
     boolean isLoaded(double x, double z);
 }

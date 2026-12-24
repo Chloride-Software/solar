@@ -1,7 +1,9 @@
 package top.solar.anticheat.user.tracker.impl;
 
+import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPing;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowConfirmation;
+import io.netty.channel.Channel;
 import lombok.Getter;
 import top.solar.anticheat.network.packet.AcPacketEvent;
 import top.solar.anticheat.network.packet.PacketDirection;
@@ -88,7 +90,17 @@ public final class ConnectionTracker extends Tracker {
         }
     }
 
-    public synchronized void confirm(final Runnable runnable) {
+    public void confirm(final Runnable runnable) {
+        final Channel channel = (Channel) PacketEvents.getAPI().getPlayerManager().getChannel(this.data.getPlayer());
+
+        if (channel == null || channel.eventLoop().inEventLoop()) {
+            this.sendConfirmation(runnable);
+        } else {
+            channel.eventLoop().execute(() -> this.sendConfirmation(runnable));
+        }
+    }
+
+    private synchronized void sendConfirmation(final Runnable runnable) {
         this.transactionId = this.transactionId > 0 ? Short.MIN_VALUE : this.transactionId + 1;
         this.confirmations.add(new Confirmation(this.transactionId, System.currentTimeMillis(), runnable));
 

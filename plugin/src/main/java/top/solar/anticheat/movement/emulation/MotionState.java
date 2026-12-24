@@ -15,6 +15,14 @@ public record MotionState(Box box, double motionX, double motionY, double motion
         return this.box.z();
     }
 
+    public MotionState withBox(final Box box) {
+        return new MotionState(box, this.motionX, this.motionY, this.motionZ, this.onGround, this.jumpTicks);
+    }
+
+    public MotionState withGround(final boolean onGround) {
+        return new MotionState(this.box, this.motionX, this.motionY, this.motionZ, onGround, this.jumpTicks);
+    }
+
     public MotionState withMotion(final double x, final double y, final double z) {
         return new MotionState(this.box, x, y, z, this.onGround, this.jumpTicks);
     }

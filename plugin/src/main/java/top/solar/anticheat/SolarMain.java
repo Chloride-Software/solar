@@ -50,9 +50,9 @@ public enum SolarMain {
         this.plugin = plugin;
 
         if (!Bukkit.getVersion().contains("1.8.8")) {
-            logger.severe("AntiHaxerman is only compatible with 1.8.8 servers.");
-            logger.severe("AntiHaxerman is only compatible with 1.8.8 servers.");
-            logger.severe("AntiHaxerman is only compatible with 1.8.8 servers.");
+            logger.severe("Solar is only compatible with 1.8.8 servers.");
+            logger.severe("Solar is only compatible with 1.8.8 servers.");
+            logger.severe("Solar is only compatible with 1.8.8 servers.");
 
             Bukkit.getPluginManager().disablePlugin(this.plugin);
 

@@ -68,9 +68,11 @@ public enum ExemptType {
     FLIGHT(data -> data.getPlayer().getAllowFlight()
             || data.getPlayer().isFlying()),
 
-    SNEAK_EDGE(data -> data.getActionTracker().isSneaking()
-            && data.getPositionTracker().isLastOnGround()
-            && data.getPositionTracker().isAirBelow()),
+    UNSTABLE_BOX(data -> data.getPositionTracker().isUnstableBox()
+            || data.getPositionTracker().isLastUnstableBox()),
+
+    CHUNK_LOADING(data -> data.getPositionTracker().getTicksSinceFarTeleport().hasNotPassed(100)
+            && Math.abs(data.getPositionTracker().getDeltaY() + 0.1D * 0.9800000190734863D) < 1.0E-6D),
 
     GHOST_WALL(data -> data.getPositionTracker().isMathCollision());
 

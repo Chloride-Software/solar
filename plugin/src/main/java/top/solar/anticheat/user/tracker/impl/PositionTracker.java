@@ -25,9 +25,12 @@ import java.util.function.Predicate;
 
 @Getter
 public final class PositionTracker extends Tracker {
+    private static final double FAR_TELEPORT = 32.0D;
+
     private final Predicate<Double> collision = position -> position % 0.015625D < 1.0E-8D;
     private final Deque<Teleport> teleportQueue = new ConcurrentLinkedDeque<>();
     private final TickTimer ticksSinceTeleport = new TickTimer(this.data);
+    private final TickTimer ticksSinceFarTeleport = new TickTimer(this.data);
     private double x, y, z,
             lastX, lastY, lastZ,
             lastLastX, lastLastY, lastLastZ;
@@ -51,7 +54,7 @@ public final class PositionTracker extends Tracker {
     private boolean ice, lastIce;
     private boolean wall, lastWall;
     private boolean fucked, lastFucked;
-    private boolean airBelow;
+    private boolean unstableBox, lastUnstableBox;
     private float slipperiness;
     private boolean mathCollision;
     private boolean boat;
@@ -155,6 +158,11 @@ public final class PositionTracker extends Tracker {
                 }
             }
 
+            if (this.teleported && (this.deltaXZ > FAR_TELEPORT || this.lastLocation != null
+                    && !this.location.getWorld().equals(this.lastLocation.getWorld()))) {
+                this.ticksSinceFarTeleport.reset();
+            }
+
             this.handleCollisions();
 
             this.data.setPositionUpdate(new PositionUpdate(this.x, this.y, this.z, this.lastX, this.lastY, this.lastZ,
@@ -219,6 +227,7 @@ public final class PositionTracker extends Tracker {
                     this.web |= material == Material.WEB;
                     this.piston |= material == Material.PISTON_BASE || material == Material.PISTON_EXTENSION
                             || material == Material.PISTON_MOVING_PIECE || material == Material.PISTON_STICKY_BASE;
+                    this.unstableBox |= name.equals("CHEST") || name.equals("TRAPPED_CHEST") || name.equals("ANVIL");
                     this.fucked |= name.contains("STAIR") || name.contains("PATH") || name.contains("SNOW") || name.contains("SLAB")
                             || name.contains("STEP") || name.contains("CARPET") || name.contains("CHEST") || name.contains("DOOR")
                             || name.contains("ENDER") || name.contains("SLIME") || name.contains("LILY") || name.contains("COMPARATOR")
@@ -279,7 +288,6 @@ public final class PositionTracker extends Tracker {
             this.slime |= material == Material.SLIME_BLOCK;
             this.soulSand |= material == Material.SOUL_SAND;
             this.ice |= material == Material.ICE || material == Material.PACKED_ICE;
-            this.airBelow |= material == Material.AIR;
         }
 
         {
@@ -325,10 +333,11 @@ public final class PositionTracker extends Tracker {
         this.lastFucked = this.fucked;
         this.fucked = false;
 
+        this.lastUnstableBox = this.unstableBox;
+        this.unstableBox = false;
+
         this.lastServerGround = this.serverGround;
         this.serverGround = false;
-
-        this.airBelow = false;
     }
 
     private float getSlipperinessFromMaterial(final Material material) {

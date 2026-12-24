@@ -16,10 +16,7 @@ import top.solar.anticheat.check.impl.killaura.NoSwingPart;
 import top.solar.anticheat.check.impl.killaura.SwingStreakPart;
 import top.solar.anticheat.check.impl.killaura.WhilePlacingPart;
 import top.solar.anticheat.check.impl.latency.BacktrackPart;
-import top.solar.anticheat.check.impl.movement.FallPart;
-import top.solar.anticheat.check.impl.movement.FrictionPart;
-import top.solar.anticheat.check.impl.movement.GravityPart;
-import top.solar.anticheat.check.impl.movement.JumpPart;
+import top.solar.anticheat.check.impl.movement.EmulationPart;
 import top.solar.anticheat.check.impl.movement.NoSlowdownPart;
 import top.solar.anticheat.check.impl.movement.SpeedPart;
 import top.solar.anticheat.check.impl.movement.StepPart;
@@ -49,12 +46,9 @@ import java.util.Map;
 @Getter
 public final class CheckManager {
     private final List<Class<? extends Part>> parts = List.of(
-            GravityPart.class,
-            JumpPart.class,
             StepPart.class,
-            FallPart.class,
             SpeedPart.class,
-            FrictionPart.class,
+            EmulationPart.class,
             NoSlowdownPart.class,
             HorizontalPart.class,
             VerticalPart.class,

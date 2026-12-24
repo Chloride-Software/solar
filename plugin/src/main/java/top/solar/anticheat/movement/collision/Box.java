@@ -20,6 +20,11 @@ public record Box(double minX, double minY, double minZ, double maxX, double max
         return new Box(this.minX + x, this.minY + y, this.minZ + z, this.maxX + x, this.maxY + y, this.maxZ + z);
     }
 
+    public Box shrink(final double amount) {
+        return new Box(this.minX + amount, this.minY + amount, this.minZ + amount,
+                this.maxX - amount, this.maxY - amount, this.maxZ - amount);
+    }
+
     public Box extend(final double x, final double y, final double z) {
         return new Box(this.minX + Math.min(x, 0.0D), this.minY + Math.min(y, 0.0D), this.minZ + Math.min(z, 0.0D),
                 this.maxX + Math.max(x, 0.0D), this.maxY + Math.max(y, 0.0D), this.maxZ + Math.max(z, 0.0D));
