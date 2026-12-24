@@ -1,5 +1,8 @@
 package top.solar.anticheat.check.api;
 
+import top.solar.anticheat.check.impl.reach.BacktrackPart;
+import top.solar.anticheat.check.api.enums.CheckState;
+import top.solar.anticheat.server.config.Settings;
 import lombok.Getter;
 import lombok.SneakyThrows;
 import top.solar.anticheat.SolarMain;
@@ -25,10 +28,8 @@ import top.solar.anticheat.check.impl.killaura.SwingStreakPart;
 import top.solar.anticheat.check.impl.killaura.WhilePlacingPart;
 import top.solar.anticheat.check.impl.combat.RoundingPart;
 import top.solar.anticheat.check.impl.combat.ConstantPart;
-import top.solar.anticheat.check.impl.autoclicker.RatePart;
 import top.solar.anticheat.check.impl.scaffold.DownwardsPart;
 import top.solar.anticheat.check.impl.blockinteract.PlacementPart;
-import top.solar.anticheat.check.impl.blockinteract.BaritonePart;
 import top.solar.anticheat.check.impl.protocol.PitchPart;
 import top.solar.anticheat.check.impl.protocol.SelfInteractPart;
 import top.solar.anticheat.check.impl.protocol.PostAttackPart;
@@ -59,16 +60,16 @@ public final class CheckManager {
             ClaimPart.class,
             BalancePart.class,
             HitboxPart.class,
+            BacktrackPart.class,
             MultiTargetPart.class,
             NoSwingPart.class,
             SwingStreakPart.class,
             WhilePlacingPart.class,
             RoundingPart.class,
             ConstantPart.class,
-            RatePart.class,
+            //RatePart.class,
             DownwardsPart.class,
             PlacementPart.class,
-            BaritonePart.class,
             PitchPart.class,
             SelfInteractPart.class,
             PostAttackPart.class,
@@ -77,6 +78,15 @@ public final class CheckManager {
             PostPlacePart.class,
             DuplicateKeepAlivePart.class
     );
+
+    private boolean isAllowed(final PartInfo info) {
+        final Settings settings = SolarMain.get(Settings.class);
+
+        return (settings.isTimeBasedDetections() || !info.timeBased())
+                && (settings.isExperimentalDetections() || info.state() == CheckState.STABLE || info.name().equals("Backtrack"))
+                && (!settings.isAllowAutoClickers() || info.category() != Category.AUTO_CLICKER)
+                && (settings.isDetectAndPreventBacktrack() || !info.name().equals("Backtrack"));
+    }
 
     @SneakyThrows
     public List<Part> loadParts(final PlayerData data) {
@@ -88,7 +98,8 @@ public final class CheckManager {
             final PartInfo info = type.getAnnotation(PartInfo.class);
             final String name = info.category().getDisplayName();
 
-            if (!data.getVersion().supports(info.support())
+            if (!this.isAllowed(info)
+                    || !data.getVersion().supports(info.support())
                     || !enabled.get(name)
                     || !enabled.get(name + "." + info.name())) continue;
 

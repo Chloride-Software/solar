@@ -1,5 +1,6 @@
 package top.solar.anticheat.movement.emulation;
 
+import lombok.Getter;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -16,6 +17,7 @@ import java.util.Map;
  * Shapes are approximated from the material. Stairs, panes, doors and similar count as full cubes.
  * Create one per tick so that block lookups are cached but never stale.
  */
+@Getter
 public final class BukkitCollisionWorld implements CollisionWorld {
     private final World world;
     private final Map<Location, List<Box>> cache = new HashMap<>();

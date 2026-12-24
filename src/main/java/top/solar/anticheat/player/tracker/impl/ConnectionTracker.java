@@ -30,6 +30,8 @@ public final class ConnectionTracker extends Tracker {
     private boolean kicked;
 
     private int transactionPing, keepAlivePing;
+    private int latency;
+    private double averageLatency = -1.0D;
     private int transactionId = Short.MIN_VALUE;
 
     private long lastFlying, flyingDelay;
@@ -104,10 +106,34 @@ public final class ConnectionTracker extends Tracker {
 
         if (oldest != null && oldest.id() == id) {
             this.confirmations.poll();
+            this.sample((int) (System.currentTimeMillis() - oldest.sentAt()));
             oldest.action().run();
         } else if (this.confirmations.stream().anyMatch(confirmation -> confirmation.id() == id)) {
             this.kick("Transaction answered out of order");
         }
+    }
+
+    private void sample(final int sample) {
+        this.latency = sample;
+
+        if (this.averageLatency < 0.0D) {
+            this.averageLatency = sample;
+            return;
+        }
+
+        final double weight = sample - this.averageLatency > 150.0D ? 0.005D : 0.05D;
+
+        this.averageLatency += (sample - this.averageLatency) * weight;
+    }
+
+    public synchronized long getCurrentLatency() {
+        final Confirmation oldest = this.confirmations.peek();
+
+        return Math.max(this.latency, oldest == null ? 0L : System.currentTimeMillis() - oldest.sentAt());
+    }
+
+    public synchronized long getExcessLatency() {
+        return this.averageLatency < 0.0D ? 0L : (long) (this.getCurrentLatency() - this.averageLatency);
     }
 
     private synchronized void checkTimeout(final long now) {

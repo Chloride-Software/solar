@@ -1,5 +1,6 @@
 package top.solar.anticheat.server.listener.bukkit;
 
+import top.solar.anticheat.server.config.Settings;
 import top.solar.anticheat.server.alert.ViewerSettings;
 import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.player.PlayerData;
@@ -16,6 +17,9 @@ public final class RegistrationListener implements Listener {
         SolarMain.get(ViewerSettings.class).initialize(event.getPlayer().getUniqueId(),
                 SolarMain.get().getPlugin().getConfig().getBoolean("enable_alerts_automatically")
                         && event.getPlayer().hasPermission("solar.alerts"));
+        SolarMain.get(ViewerSettings.class).initializeMitigations(event.getPlayer().getUniqueId(),
+                SolarMain.get(Settings.class).isEnableMitigationsAutomatically()
+                        && event.getPlayer().hasPermission("solar.mitigation"));
         SolarMain.get(PlayerDataManager.class).add(event.getPlayer());
     }
 

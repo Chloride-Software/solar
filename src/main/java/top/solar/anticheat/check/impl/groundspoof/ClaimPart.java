@@ -17,7 +17,9 @@ public final class ClaimPart extends Part implements PositionCheck {
     @Override
     public void handle(final PositionUpdate update) {
         if (this.isExempt(ExemptType.CHUNK, ExemptType.CLIMBABLE,
-                ExemptType.SLIME, ExemptType.BOAT, ExemptType.SLOW)) return;
+                ExemptType.SLIME, ExemptType.BOAT)) return;
+
+        // todo: make sure it doesnt false because of 0.03 now since it doesn't exempt anymore
 
         final boolean ground = data.getPositionTracker().isOnGround();
         final boolean mathGround = data.getPositionTracker().getY() % 0.015625D == 0.0D;
@@ -25,7 +27,8 @@ public final class ClaimPart extends Part implements PositionCheck {
 
         if (ground && !mathGround && !serverGround) {
             if (this.buffer.increase() > 1) {
-                this.fail();
+                this.failNoAlert();
+                this.notifyMitigation("Ground Spoof");
             }
         } else {
             this.buffer.decreaseBy(0.001D);

@@ -1,5 +1,7 @@
 package top.solar.anticheat.server.alert.punish.impl;
 
+import top.solar.anticheat.check.api.enums.CheckState;
+import top.solar.anticheat.check.Part;
 import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.server.alert.punish.PunishmentHandler;
 import top.solar.anticheat.check.Check;
@@ -14,23 +16,26 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class ProductionPunishmentHandler implements PunishmentHandler {
     private final Map<UUID, Long> lastPunishments = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> lastKicks = new ConcurrentHashMap<>();
 
     @Override
-    public void punish(final Check check) {
+    public void punish(final Check check, final Part part) {
         if (!check.isPunishing()) return;
 
         final FileConfiguration config = SolarMain.get().getPlugin().getConfig();
         final Player player = check.getData().getPlayer();
         final long now = System.currentTimeMillis();
-        final Long last = this.lastPunishments.get(player.getUniqueId());
+        final boolean kick = part.getState() != CheckState.STABLE;
+        final Map<UUID, Long> previous = kick ? this.lastKicks : this.lastPunishments;
+        final Long last = previous.get(player.getUniqueId());
 
-        if (last != null && now - last < config.getLong("ban_cool_down", 5) * 1000L) return;
+        if (last != null && now - last < config.getLong(kick ? "kick_cool_down" : "ban_cool_down", 5) * 1000L) return;
 
-        this.lastPunishments.put(player.getUniqueId(), now);
+        previous.put(player.getUniqueId(), now);
 
-        final List<String> commands = check.getPunishments().isEmpty()
-                ? config.getStringList("ban_commands")
-                : check.getPunishments();
+        final List<String> commands = !check.getPunishments().isEmpty()
+                ? check.getPunishments()
+                : config.getStringList(kick ? "kick_commands" : "ban_commands");
 
         commands.forEach(command -> this.execute(command
                 .replace("%player%", player.getName())

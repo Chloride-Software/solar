@@ -10,7 +10,7 @@ import top.solar.anticheat.network.version.ProtocolSupport;
 import top.solar.anticheat.network.event.packet.client.FlyingEvent;
 import top.solar.anticheat.network.event.packet.client.BlockDigEvent;
 
-@PartInfo(category = Category.INVALID_PROTOCOL, name = "PostDig", description = "Detects post dig.")
+@PartInfo(category = Category.INVALID_PROTOCOL, name = "PostDig", description = "Detects post dig.", timeBased = true)
 public final class PostDigPart extends Part implements PacketCheck {
     public long lastFlying, lastPacket;
     public double buffer = 0.0;

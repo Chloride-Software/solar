@@ -1,5 +1,6 @@
 package top.solar.anticheat.player;
 
+import top.solar.anticheat.player.tracker.impl.MitigationTracker;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.protocol.player.User;
@@ -48,6 +49,7 @@ public final class PlayerData {
     private final AttributeTracker attributeTracker;
     private final VelocityTracker velocityTracker;
     private final GhostBlockTracker ghostBlockTracker;
+    private final MitigationTracker mitigationTracker;
 
     private final ExemptTracker exemptTracker;
     private final SetbackHandler setbackHandler;
@@ -87,6 +89,7 @@ public final class PlayerData {
                 this.ghostBlockTracker = new GhostBlockTracker(this),
                 this.entityTracker = new EntityTracker(this),
                 this.emulationTracker = new EmulationTracker(this),
+                this.mitigationTracker = new MitigationTracker(this),
         };
         this.exemptTracker = new ExemptTracker(this);
         this.setbackHandler = new SetbackHandler(this);

@@ -1,5 +1,7 @@
 package top.solar.anticheat.check.impl.velocity;
 
+import top.solar.anticheat.server.config.Settings;
+import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.check.Category;
 import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.api.annotations.PartInfo;
@@ -28,7 +30,7 @@ public final class VerticalPart extends Part implements PositionCheck {
         final double jumpOffset = Math.abs(deltaY - expectedJumpMotion);
 
         final double compensation = 0.03D * data.getPositionTracker().getDelayedFlyingTicks();
-        final double max = (this.isExempt(ExemptType.SLOW) ? compensation : 1.0E-08);
+        final double max = (this.isExempt(ExemptType.SLOW) ? compensation : SolarMain.get(Settings.class).getMovementTolerance().getOffset());
 
         final boolean primary = offset > max && jumpOffset > 1.0E-08;
         final boolean secondary = offset > max && jumpOffset > max && data.getEmulationTracker().isJump();
@@ -52,7 +54,7 @@ public final class VerticalPart extends Part implements PositionCheck {
         );
 
         if (invalid && !exempt) {
-            if (this.buffer.increase() > 2) {
+            if (this.buffer.increase() > 1) {
                 this.fail();
             }
         } else {

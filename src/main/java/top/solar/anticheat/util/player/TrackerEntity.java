@@ -12,6 +12,9 @@ public final class TrackerEntity {
     private final UUID uuid;
     public double serverPosX, serverPosY, serverPosZ;
     private volatile boolean confirmed;
+    private double sentX, sentY, sentZ;
+    private long pendingSince;
+    private int pending;
     private double posX, posY, posZ;
     private double lastPosX, lastPosY, lastPosZ;
 
@@ -25,6 +28,22 @@ public final class TrackerEntity {
         this.serverPosX = x;
         this.serverPosY = y;
         this.serverPosZ = z;
+
+        this.sentX = x;
+        this.sentY = y;
+        this.sentZ = z;
+    }
+
+    public void send(final double x, final double y, final double z) {
+        this.sentX = x;
+        this.sentY = y;
+        this.sentZ = z;
+
+        if (this.pending++ == 0) this.pendingSince = System.currentTimeMillis();
+    }
+
+    public void acknowledge() {
+        this.pendingSince = --this.pending == 0 ? 0L : System.currentTimeMillis();
     }
 
     public void update() {

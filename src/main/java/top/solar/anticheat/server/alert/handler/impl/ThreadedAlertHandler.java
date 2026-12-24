@@ -35,7 +35,7 @@ public class ThreadedAlertHandler implements AlertHandler {
                     .replace("{vl}", Integer.toString(violations)));
 
             final String hover = ChatUtil.translate(String.join("\n",
-                    "&e" + check.getDescription(),
+                    "&eCheck: &6" + check.getType(),
                     " ",
                     "&6" + information,
                     " ",

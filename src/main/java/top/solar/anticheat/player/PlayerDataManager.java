@@ -1,5 +1,7 @@
 package top.solar.anticheat.player;
 
+import java.util.Collection;
+
 import org.bukkit.entity.Player;
 
 import java.util.Map;
@@ -11,6 +13,10 @@ public final class PlayerDataManager {
 
     public PlayerData get(final UUID uuid) {
         return this.playerDataMap.get(uuid);
+    }
+
+    public Collection<PlayerData> getAll() {
+        return this.playerDataMap.values();
     }
 
     public void add(final Player player) {

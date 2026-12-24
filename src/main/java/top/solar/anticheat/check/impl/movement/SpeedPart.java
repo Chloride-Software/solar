@@ -1,5 +1,7 @@
 package top.solar.anticheat.check.impl.movement;
 
+import top.solar.anticheat.server.config.Settings;
+import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.check.Category;
 import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.api.annotations.PartInfo;
@@ -54,7 +56,8 @@ public final class SpeedPart extends Part implements PositionCheck {
 
         final double acceleration = (deltaXZ - (MathUtil.hypot(this.motionX, this.motionZ))) / movementSpeed;
 
-        final boolean invalid = acceleration > 1.0D + 1.0E-6 && deltaXZ > 0.2D;
+        final double excess = (acceleration - 1.0D) * movementSpeed;
+        final boolean invalid = excess > SolarMain.get(Settings.class).getMovementTolerance().getOffset() && deltaXZ > 0.2D;
         final boolean exempt = this.isExempt(
                 ExemptType.TELEPORTED_RECENTLY,
                 ExemptType.PISTON,
@@ -71,7 +74,8 @@ public final class SpeedPart extends Part implements PositionCheck {
             final double increment = Math.min(certain ? 10.0D : 8.0D, Math.max(2.5D, acceleration));
 
             if (this.buffer.increaseBy(increment) > 8) {
-                this.fail("a: " + acceleration);
+                this.failNoAlert();
+                this.notifyMitigation("Movement Validation");
             }
         } else {
             this.buffer.decreaseBy(0.02D);

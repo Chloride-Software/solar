@@ -1,5 +1,7 @@
 package top.solar.anticheat.check.impl.autoclicker;
 
+import top.solar.anticheat.server.config.Settings;
+import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.check.Category;
 import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.api.annotations.PartInfo;
@@ -22,7 +24,7 @@ public final class RatePart extends Part implements PacketCheck {
     public void handle(final AcPacketEvent event) {
         if (event instanceof FlyingEvent) {
             if (++this.movements >= 20) {
-                if (this.cps > 20 && !this.data.getActionTracker().isPlacing()) {
+                if (this.cps > SolarMain.get(Settings.class).getCpsLimit() && !this.data.getActionTracker().isPlacing()) {
                     this.fail("C: %s", this.cps);
                 }
 

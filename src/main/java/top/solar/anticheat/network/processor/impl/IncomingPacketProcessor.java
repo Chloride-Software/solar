@@ -1,5 +1,8 @@
 package top.solar.anticheat.network.processor.impl;
 
+import top.solar.anticheat.util.player.PlayerUtil;
+import top.solar.anticheat.util.Profiler;
+import top.solar.anticheat.server.config.Settings;
 import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.check.type.PacketCheck;
 import top.solar.anticheat.check.type.PositionCheck;
@@ -41,7 +44,8 @@ public final class IncomingPacketProcessor extends PacketProcessor {
             this.run(packetCheck, () -> packetCheck.handle(event));
         }
 
-        if (flying && !this.data.getSetbackHandler().isActive()) {
+        if (flying && !this.data.getSetbackHandler().isActive()
+                && !(SolarMain.get(Settings.class).isExemptElytra() && PlayerUtil.isGliding(this.data.getPlayer()))) {
             for (final PositionCheck positionCheck : this.data.getPositionChecks()) {
                 this.run(positionCheck, () -> positionCheck.handle(this.data.getPositionUpdate()));
             }
@@ -58,7 +62,7 @@ public final class IncomingPacketProcessor extends PacketProcessor {
 
     private void run(final Object check, final Runnable action) {
         try {
-            action.run();
+            Profiler.time(check.getClass().getSimpleName(), action);
         } catch (final Exception exception) {
             SolarMain.get().getLogger().log(Level.WARNING, "Check " + check.getClass().getSimpleName() + " failed", exception);
         }

@@ -51,6 +51,18 @@ public abstract class Part {
         this.check.flag(this, debug);
     }
 
+    protected final void failNoAlert() {
+        this.failNoAlert("No information.");
+    }
+
+    protected final void failNoAlert(final String debug) {
+        this.check.flag(this, debug, false);
+    }
+
+    protected final void notifyMitigation(final String type) {
+        this.check.notifyMitigation(type);
+    }
+
     protected final void fail(final String debug, final Object... params) {
         this.fail(String.format(debug, params));
     }

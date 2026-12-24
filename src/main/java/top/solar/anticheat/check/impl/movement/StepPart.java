@@ -34,7 +34,8 @@ public class StepPart extends Part implements PositionCheck {
         );
 
         if (deltaY > 0.6f && ground && !exempt) {
-            this.fail("dY: %s", deltaY);
+            this.failNoAlert();
+            this.notifyMitigation("Movement Validation");
         }
     }
 }

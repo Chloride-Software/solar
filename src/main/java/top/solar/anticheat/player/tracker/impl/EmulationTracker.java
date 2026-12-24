@@ -1,5 +1,11 @@
 package top.solar.anticheat.player.tracker.impl;
 
+import top.solar.anticheat.network.event.packet.server.MultiBlockChangeEvent;
+import top.solar.anticheat.network.event.packet.server.BlockChangeEvent;
+import org.bukkit.World;
+import top.solar.anticheat.server.config.Performance;
+import top.solar.anticheat.server.config.Settings;
+import top.solar.anticheat.SolarMain;
 import lombok.Getter;
 import top.solar.anticheat.network.event.AcPacketEvent;
 import top.solar.anticheat.network.event.packet.client.FlyingEvent;
@@ -35,6 +41,8 @@ public final class EmulationTracker extends Tracker {
     private int matches;
     private volatile MotionState verified;
     private int math;
+    private BukkitCollisionWorld cachedWorld;
+    private int cacheAge;
 
     public EmulationTracker(final PlayerData data) {
         super(data);
@@ -42,7 +50,10 @@ public final class EmulationTracker extends Tracker {
 
     @Override
     public void handle(final AcPacketEvent event) {
+        if (event instanceof BlockChangeEvent || event instanceof MultiBlockChangeEvent) this.invalidate();
+
         if (!(event instanceof FlyingEvent flying)) return;
+
 
         final PositionTracker position = this.data.getPositionTracker();
 
@@ -56,7 +67,10 @@ public final class EmulationTracker extends Tracker {
             return;
         }
 
-        final CollisionWorld world = new BukkitCollisionWorld(this.data.getPlayer().getWorld());
+        final Settings settings = SolarMain.get(Settings.class);
+        final CollisionWorld world = this.world(settings);
+        final Performance performance = settings.getPerformance();
+        final int maths = performance == Performance.PERFORMANT ? 1 : MATHS.length;
         final Motion start = new Motion(this.state.motionX(), this.state.motionY(), this.state.motionZ());
         this.data.getVelocityTracker().getActions().forEach(action -> action.accept(start));
         final MotionState from = this.state.withMotion(start.getX().get(), start.getY().get(), start.getZ().get());
@@ -72,7 +86,7 @@ public final class EmulationTracker extends Tracker {
         double bestError = Double.MAX_VALUE;
 
         search:
-        for (int m = 0; m < MATHS.length; m++) {
+        for (int m = 0; m < maths; m++) {
             final int index = (this.math + m) % MATHS.length;
 
             for (int bits = 0; bits < 32; bits++) {
@@ -84,6 +98,8 @@ public final class EmulationTracker extends Tracker {
                 final boolean lastSprint = (bits & 16) != 0;
 
                 if (attack && !attacked) continue;
+                if (performance != Performance.NONE && jumping && !from.onGround()) continue;
+                if (performance == Performance.PERFORMANT && lastSprint != sprint) continue;
 
                 final MovementContext context = new MovementContext(world, MATHS[index], yaw,
                         PlayerUtil.getAttributeSpeed(this.data, lastSprint), jumpBoost);
@@ -135,6 +151,22 @@ public final class EmulationTracker extends Tracker {
         } else if (position.getDeltaY() < 0.0D) {
             this.fallDistance -= position.getDeltaY();
         }
+    }
+
+    public void invalidate() {
+        this.cachedWorld = null;
+    }
+
+    private BukkitCollisionWorld world(final Settings settings) {
+        final World current = this.data.getPlayer().getWorld();
+
+        if (this.cachedWorld == null || !settings.isWorldCache() || ++this.cacheAge > 5
+                || !this.cachedWorld.getWorld().equals(current)) {
+            this.cachedWorld = new BukkitCollisionWorld(current);
+            this.cacheAge = 0;
+        }
+
+        return this.cachedWorld;
     }
 
     private double error(final MotionState result, final FlyingEvent flying) {

@@ -1,5 +1,6 @@
 package top.solar.anticheat;
 
+import top.solar.anticheat.module.MitigationModule;
 import lombok.Getter;
 import top.solar.anticheat.module.AlertModule;
 import top.solar.anticheat.module.CheckModule;
@@ -69,6 +70,7 @@ public enum SolarMain {
                 new AlertModule(),
                 new PlayerModule(plugin),
                 new NetworkModule(this.logger),
+                new MitigationModule(plugin),
                 new CommandModule(plugin)
         ));
 

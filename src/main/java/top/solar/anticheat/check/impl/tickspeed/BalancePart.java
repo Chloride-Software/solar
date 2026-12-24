@@ -13,7 +13,7 @@ import top.solar.anticheat.network.event.packet.server.PlayerTeleportEvent;
 /**
  * Check to detect increased game tick-rate using a balance system.
  */
-@PartInfo(category = Category.TICK_SPEED, name = "Balance", description = "Uses a balance system to check for increased game tick-rate.")
+@PartInfo(category = Category.TICK_SPEED, name = "Balance", description = "Uses a balance system to check for increased game tick-rate.", timeBased = true)
 public final class BalancePart extends Part implements PacketCheck {
     private long allowance = -50L, lastFlying;
 

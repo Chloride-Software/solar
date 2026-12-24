@@ -20,6 +20,8 @@ public @interface PartInfo {
 
     CheckState state() default CheckState.STABLE;
 
+    boolean timeBased() default false;
+
     int maxBuffer() default Integer.MAX_VALUE;
 
     ProtocolSupport support() default ProtocolSupport.LEGACY;

@@ -6,17 +6,17 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum Category {
-    MOVEMENT("Movement"),
+    MOVEMENT("Movement Validation"),
     VELOCITY("Velocity"),
-    GROUND_SPOOF("GroundSpoof"),
-    TICK_SPEED("TickSpeed"),
+    GROUND_SPOOF("Ground Spoof"),
+    TICK_SPEED("Tick Speed"),
     REACH("Reach"),
-    KILL_AURA("KillAura"),
-    COMBAT_BEHAVIOR("CombatBehavior"),
-    AUTO_CLICKER("AutoClicker"),
+    KILL_AURA("Kill Aura"),
+    COMBAT_BEHAVIOR("Combat Behavior"),
+    AUTO_CLICKER("Auto Clicker"),
     SCAFFOLD("Scaffold"),
-    BLOCK_INTERACT("BlockInteract"),
-    INVALID_PROTOCOL("InvalidProtocol");
+    BLOCK_INTERACT("Block Interact"),
+    INVALID_PROTOCOL("Invalid Protocol");
 
     private final String displayName;
 }

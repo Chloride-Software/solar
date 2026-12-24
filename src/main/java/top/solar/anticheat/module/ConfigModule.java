@@ -1,5 +1,6 @@
 package top.solar.anticheat.module;
 
+import top.solar.anticheat.server.config.Settings;
 import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.server.config.ConfigManager;
 
@@ -11,5 +12,7 @@ public final class ConfigModule implements Module {
 
         config.generate();
         config.load();
+
+        SolarMain.install(Settings.class, new Settings(SolarMain.get().getPlugin().getConfig()));
     }
 }

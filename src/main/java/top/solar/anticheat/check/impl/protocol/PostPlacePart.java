@@ -10,7 +10,7 @@ import top.solar.anticheat.network.version.ProtocolSupport;
 import top.solar.anticheat.network.event.packet.client.FlyingEvent;
 import top.solar.anticheat.network.event.packet.client.BlockPlaceEvent;
 
-@PartInfo(category = Category.INVALID_PROTOCOL, name = "PostPlace", description = "Detects post place.")
+@PartInfo(category = Category.INVALID_PROTOCOL, name = "PostPlace", description = "Detects post place.", timeBased = true)
 public final class PostPlacePart extends Part implements PacketCheck {
     public long lastFlying, lastPacket;
     public double buffer = 0.0;

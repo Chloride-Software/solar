@@ -1,5 +1,7 @@
 package top.solar.anticheat.check.impl.movement;
 
+import top.solar.anticheat.server.config.Settings;
+import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.check.Category;
 import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.api.annotations.PartInfo;
@@ -28,7 +30,8 @@ public final class JumpPart extends Part implements PositionCheck {
         final double modifierJump = data.getAttributeTracker().getPotionLevel(EffectType.JUMP_BOOST) * 0.1F;
         final double expectedJumpMotion = 0.42F + modifierJump;
 
-        final double threshold = (this.isExempt(ExemptType.SLOW) ? 0.03D : 0.0) + 1.0E-6;
+        final double threshold = (this.isExempt(ExemptType.SLOW) ? 0.03D : 0.0D)
+                + SolarMain.get(Settings.class).getMovementTolerance().getOffset();
 
         final boolean invalid = Math.abs(deltaY - expectedJumpMotion) > threshold && deltaY >= 0;
         final boolean exempt = this.isExempt(
@@ -48,7 +51,8 @@ public final class JumpPart extends Part implements PositionCheck {
         );
 
         if (!onGround && lastOnGround && invalid && !exempt) {
-            this.fail("dY: %s", deltaY);
+            this.failNoAlert();
+            this.notifyMitigation("Movement Validation");
         }
     }
 }

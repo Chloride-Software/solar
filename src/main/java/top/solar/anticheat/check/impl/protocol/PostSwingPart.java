@@ -10,7 +10,7 @@ import top.solar.anticheat.network.version.ProtocolSupport;
 import top.solar.anticheat.network.event.packet.client.FlyingEvent;
 import top.solar.anticheat.network.event.packet.client.SwingEvent;
 
-@PartInfo(category = Category.INVALID_PROTOCOL, name = "PostSwing", description = "Detects post arm animation.")
+@PartInfo(category = Category.INVALID_PROTOCOL, name = "PostSwing", description = "Detects post arm animation.", timeBased = true)
 public final class PostSwingPart extends Part implements PacketCheck {
     public long lastFlying, lastPacket;
     public double buffer = 0.0;

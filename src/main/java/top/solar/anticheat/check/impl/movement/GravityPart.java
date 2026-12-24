@@ -1,5 +1,7 @@
 package top.solar.anticheat.check.impl.movement;
 
+import top.solar.anticheat.server.config.Settings;
+import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.check.Category;
 import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.api.annotations.PartInfo;
@@ -64,7 +66,8 @@ public final class GravityPart extends Part implements PositionCheck {
             }
         }
 
-        final double threshold = this.isExempt(ExemptType.SLOW) ? 0.03D : 1e-06D;
+        final double threshold = SolarMain.get(Settings.class).getMovementTolerance().getOffset()
+                + (this.isExempt(ExemptType.SLOW) ? 0.03D : 0.0D);
 
         final boolean invalid = distance > threshold && !ground && !lastGround;
         final boolean exempt = this.isExempt(
@@ -81,8 +84,9 @@ public final class GravityPart extends Part implements PositionCheck {
         );
 
         if (invalid && !exempt) {
-            if (this.buffer.increase() > 2) {
-                this.fail("oY: %s", Math.abs(deltaY - predicted));
+            if (this.buffer.increase() > 1) {
+                this.failNoAlert();
+                this.notifyMitigation("Movement Validation");
             }
         } else {
             this.buffer.decreaseBy(0.01D);

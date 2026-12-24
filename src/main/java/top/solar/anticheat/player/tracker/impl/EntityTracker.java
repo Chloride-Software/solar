@@ -29,7 +29,11 @@ public final class EntityTracker extends Tracker {
 
             if (trackerEntity == null) return;
 
+            trackerEntity.send(trackerEntity.getSentX() + move.getDeltaX(),
+                    trackerEntity.getSentY() + move.getDeltaY(),
+                    trackerEntity.getSentZ() + move.getDeltaZ());
             this.data.getConnectionTracker().confirm(() -> {
+                trackerEntity.acknowledge();
                 trackerEntity.serverPosX += move.getDeltaX();
                 trackerEntity.serverPosY += move.getDeltaY();
                 trackerEntity.serverPosZ += move.getDeltaZ();
@@ -45,7 +49,9 @@ public final class EntityTracker extends Tracker {
 
             if (trackerEntity == null) return;
 
+            trackerEntity.send(teleport.getX(), teleport.getY(), teleport.getZ());
             this.data.getConnectionTracker().confirm(() -> {
+                trackerEntity.acknowledge();
                 trackerEntity.serverPosX = teleport.getX();
                 trackerEntity.serverPosY = teleport.getY();
                 trackerEntity.serverPosZ = teleport.getZ();

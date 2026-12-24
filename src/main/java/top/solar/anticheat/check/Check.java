@@ -1,5 +1,6 @@
 package top.solar.anticheat.check;
 
+import top.solar.anticheat.server.config.Settings;
 import lombok.Getter;
 import top.solar.anticheat.SolarMain;
 import top.solar.anticheat.server.alert.AlertManager;
@@ -35,6 +36,10 @@ public final class Check {
     }
 
     public synchronized void flag(final Part part, final String debug) {
+        this.flag(part, debug, true);
+    }
+
+    public synchronized void flag(final Part part, final String debug, boolean alert) {
         if (SolarMain.get().getPlugin().getConfig().getBoolean("exempt_permission")
                 && this.data.getPlayer().hasPermission("solar.bypass")) return;
 
@@ -44,13 +49,23 @@ public final class Check {
 
         final int current = ++this.violations;
 
-        alertManager.handleAlert(part, current, debug);
+        if (alert) alertManager.handleAlert(part, current, debug);
+
+        if (this.category == Category.AUTO_CLICKER
+                && SolarMain.get(Settings.class).isMitigateAutoClickers()) {
+            this.data.getMitigationTracker().restrict();
+        }
+
         this.data.getSetbackHandler().request(this.category);
 
         if (current >= this.maxVl && !this.punished) {
             this.punished = true;
-            alertManager.handlePunishment(this);
+            alertManager.handlePunishment(this, part);
         }
+    }
+
+    public synchronized void notifyMitigation(final String type) {
+        SolarMain.get(AlertManager.class).handleMitigation(this.data, type);
     }
 
     public synchronized int getViolations() {

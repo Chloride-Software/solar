@@ -1,5 +1,6 @@
 package top.solar.anticheat.util.player;
 
+import org.bukkit.entity.Player;
 import lombok.experimental.UtilityClass;
 import top.solar.anticheat.network.event.packet.server.AttributeSnapshot;
 import top.solar.anticheat.network.event.type.EffectType;
@@ -31,5 +32,13 @@ public final class PlayerUtil {
         }
 
         return (float) attributeSpeed;
+    }
+
+    public boolean isGliding(final Player player) {
+        try {
+            return (boolean) Player.class.getMethod("isGliding").invoke(player);
+        } catch (final ReflectiveOperationException exception) {
+            return false;
+        }
     }
 }

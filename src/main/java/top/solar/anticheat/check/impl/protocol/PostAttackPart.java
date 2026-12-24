@@ -10,7 +10,7 @@ import top.solar.anticheat.network.version.ProtocolSupport;
 import top.solar.anticheat.network.event.packet.client.FlyingEvent;
 import top.solar.anticheat.network.event.packet.client.UseEntityEvent;
 
-@PartInfo(category = Category.INVALID_PROTOCOL, name = "PostAttack", description = "Detects post use entity.")
+@PartInfo(category = Category.INVALID_PROTOCOL, name = "PostAttack", description = "Detects post use entity.", timeBased = true)
 public final class PostAttackPart extends Part implements PacketCheck {
     public long lastFlying, lastPacket;
     public double buffer = 0.0;

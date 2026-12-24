@@ -45,7 +45,8 @@ public class FallPart extends Part implements PositionCheck {
 
         if (invalid && !exempt) {
             if (this.buffer.increase() > 2) {
-                this.fail("invalid fall motion");
+                this.failNoAlert();
+                this.notifyMitigation("Movement Validation");
             }
         } else {
             this.buffer.decreaseBy(0.125f);

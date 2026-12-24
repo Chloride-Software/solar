@@ -11,10 +11,15 @@ public class Messages {
     public final String PLAYERS_ONLY = PREFIX + "&cThis command can only be executed by players.";
     public final String ALERTS_ON = PREFIX + "&fYou have &aenabled &fanticheat alerts";
     public final String ALERTS_OFF = PREFIX + "&fYou have &cdisabled &fanticheat alerts";
-    public final String ALERT = "&6Solar &6> &6{player} &7failed &e{check} &6({type}){dev} &8| &6x{vl}";
+    public final String ALERT = "&6Solar &6> &6{player} &7failed &e{check} &8| &6x{vl}";
+    public final String MITIGATION = "&6Solar &6> &6{player} &7was mitigated for &e{type}";
+    public final String MITIGATIONS_ON = PREFIX + "&fYou have &aenabled &fmitigation alerts";
+    public final String MITIGATIONS_OFF = PREFIX + "&fYou have &cdisabled &fmitigation alerts";
     public final String[] HELP = {
             PREFIX + "&eSolar Anticheat &f- Command help",
             PREFIX + "&e/solar alerts &f- Toggles the alerts",
+            PREFIX + "&e/solar mitigation &f- Toggles mitigation alerts",
+            PREFIX + "&e/solar profiler &f- View timings",
             PREFIX + "&e/solar info <player> [-v] &f- Get user's info",
             PREFIX + "&e/solar checks <player> &f- View a player's checks",
             PREFIX + "&e/solar version &f- View version info"
