@@ -29,6 +29,8 @@ public enum EventKind {
     ENTITY_EFFECT(PacketDirection.SERVER),
     REMOVE_ENTITY_EFFECT(PacketDirection.SERVER),
     UPDATE_ATTRIBUTES(PacketDirection.SERVER),
+    ABILITIES(PacketDirection.SERVER),
+    BLOCK_ACTION(PacketDirection.SERVER),
     EXPLOSION(PacketDirection.SERVER),
     ENTITY_VELOCITY(PacketDirection.SERVER);
 

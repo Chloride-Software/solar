@@ -33,7 +33,9 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEn
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityRotation;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityTeleport;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityVelocity;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerBlockAction;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerExplosion;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerAbilities;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerKeepAlive;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerMultiBlockChange;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPing;
@@ -63,6 +65,8 @@ import top.solar.anticheat.network.packet.server.EntityEffectEvent;
 import top.solar.anticheat.network.packet.server.EntityRelativeMoveEvent;
 import top.solar.anticheat.network.packet.server.EntityTeleportEvent;
 import top.solar.anticheat.network.packet.server.EntityVelocityEvent;
+import top.solar.anticheat.network.packet.server.AbilitiesEvent;
+import top.solar.anticheat.network.packet.server.BlockActionEvent;
 import top.solar.anticheat.network.packet.server.ExplosionEvent;
 import top.solar.anticheat.network.packet.server.ModifierSnapshot;
 import top.solar.anticheat.network.packet.server.MultiBlockChangeEvent;
@@ -126,6 +130,8 @@ public final class PacketTranslator {
         this.server(PacketType.Play.Server.UPDATE_ATTRIBUTES, PacketTranslator::updateAttributes);
         this.server(PacketType.Play.Server.ENTITY_VELOCITY, PacketTranslator::entityVelocity);
         this.server(PacketType.Play.Server.EXPLOSION, PacketTranslator::explosion);
+        this.server(PacketType.Play.Server.PLAYER_ABILITIES, PacketTranslator::abilities);
+        this.server(PacketType.Play.Server.BLOCK_ACTION, PacketTranslator::blockAction);
     }
 
     private static AcPacketEvent flying(final PacketReceiveEvent event) {
@@ -307,6 +313,15 @@ public final class PacketTranslator {
     }
 
     @SuppressWarnings("deprecation")
+    private static AcPacketEvent abilities(final PacketSendEvent event) {
+        return new AbilitiesEvent(new WrapperPlayServerPlayerAbilities(event).isFlightAllowed());
+    }
+
+    private static AcPacketEvent blockAction(final PacketSendEvent event) {
+        final Vector3i position = new WrapperPlayServerBlockAction(event).getBlockPosition();
+        return new BlockActionEvent(position.getX(), position.getY(), position.getZ());
+    }
+
     private static AcPacketEvent explosion(final PacketSendEvent event) {
         final WrapperPlayServerExplosion wrapper = new WrapperPlayServerExplosion(event);
         final Vector3d knockback = wrapper.getKnockback();

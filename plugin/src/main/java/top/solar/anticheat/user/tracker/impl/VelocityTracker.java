@@ -16,6 +16,8 @@ import java.util.function.Consumer;
 
 @Getter
 public final class VelocityTracker extends Tracker {
+    public static final int JUDGED_TICKS = 8;
+
 
     private final List<Consumer<Motion>> actions = new ArrayList<>();
     private Vector velocity = new Vector(), lastVelocity = new Vector();

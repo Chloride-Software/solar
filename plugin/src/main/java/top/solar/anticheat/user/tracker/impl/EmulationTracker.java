@@ -36,6 +36,7 @@ public final class EmulationTracker extends Tracker {
     private static final double SAME_HEIGHT = 1.0E-5D;
     private static final double UNREPORTED = 0.03D;
     private static final double ROUNDING = 1.0E-7D;
+    private static final double UNCERTAIN_OFFSET = 0.125D;
     private static final int SETTLING_TICKS = 5;
     private static final int MAX_BRANCHES = 8;
     private static final ExemptType[] UNSIMULATED = {
@@ -114,12 +115,31 @@ public final class EmulationTracker extends Tracker {
         return !this.data.getPositionTracker().isPosition() || this.data.getExemptTracker().isExempt(ExemptType.SLOW);
     }
 
+    public boolean isHorizontalInvalid() {
+        final double limit = this.offset() + (this.isUncertain() ? UNCERTAIN_OFFSET - UNREPORTED : 0.0D);
+
+        return this.distance > limit * limit;
+    }
+
+    public boolean isVerticalInvalid() {
+        return this.verticalDistance > this.offset();
+    }
+
+    public boolean isNearPendingBlock() {
+        return this.predicted != null && !this.data.getPendingBlockTracker().near(this.predicted.box()).isEmpty();
+    }
+
     public boolean isSettling() {
         return this.settlingTicks > 0;
     }
 
     public void invalidate() {
         this.cachedWorld = null;
+    }
+
+    private double offset() {
+        return this.data.getOverrides().getMovement().getOffset()
+                + (this.isUncertain() || this.isSettling() ? UNREPORTED : 0.0D);
     }
 
     private void reset(final PositionTracker position, final boolean onGround) {
@@ -153,7 +173,7 @@ public final class EmulationTracker extends Tracker {
         if (target.matches(best.error()) || this.data.getExemptTracker().isExempt(UNSIMULATED)) return best;
 
         final MotionState shrunk = this.shrink(start);
-        final List<Attempt> attempts = this.alternatives(shrunk, world, target, best.state());
+        final List<Attempt> attempts = this.alternatives(shrunk, world, target, best.state(), !velocity.isEmpty() || wasDelayed);
         if (previous != null && previous.target().moving()) {
             for (final MotionState branch : this.search.matching(this.shrink(previous.start()), previous.world(), previous.target(),
                     previous.conditions(), performance, MAX_BRANCHES)) {
@@ -183,7 +203,7 @@ public final class EmulationTracker extends Tracker {
     }
 
     private List<Attempt> alternatives(final MotionState start, final CollisionWorld world, final MovementTarget target,
-                                       final MotionState closest) {
+                                       final MotionState closest, final boolean accelerated) {
         final List<Attempt> attempts = new ArrayList<>();
         final Set<BlockPos> pending = this.data.getPendingBlockTracker().near(start.box());
 
@@ -195,7 +215,7 @@ public final class EmulationTracker extends Tracker {
             attempts.add(new Attempt(start, new PendingCollisionWorld(world, pending, false)));
         }
 
-        if (this.isSettling()) {
+        if (this.isSettling() && !accelerated) {
             for (int axes = 1; axes < 8; axes++) attempts.add(new Attempt(this.collide(start, axes), world));
         }
 
@@ -235,7 +255,7 @@ public final class EmulationTracker extends Tracker {
 
         return new MovementConditions(this.data.getRotationTracker().getYaw(),
                 PlayerUtil.getAttributeSpeed(this.data, false), PlayerUtil.getAttributeSpeed(this.data, true),
-                attributes.getPotionLevel(EffectType.JUMP_BOOST), actions.isSneaking(), actions.getHits() > 0,
+                attributes.getPotionLevel(EffectType.JUMP_BOOST), actions.isSneaking(), actions.isSlowingHit(),
                 attributes.allowsGroundSpeed(false, true), attributes.allowsGroundSpeed(true, false));
     }
 

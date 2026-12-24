@@ -9,6 +9,7 @@ import top.solar.anticheat.movement.update.PositionUpdate;
 import top.solar.anticheat.network.packet.AcPacketEvent;
 import top.solar.anticheat.network.packet.client.FlyingEvent;
 import top.solar.anticheat.network.packet.client.TeleportConfirmEvent;
+import top.solar.anticheat.network.packet.server.BlockActionEvent;
 import top.solar.anticheat.network.packet.server.PlayerTeleportEvent;
 import top.solar.anticheat.user.PlayerData;
 import top.solar.anticheat.user.tracker.Tracker;
@@ -21,16 +22,20 @@ import top.solar.anticheat.util.world.BlockUtil;
 
 import java.util.Deque;
 import java.util.concurrent.ConcurrentLinkedDeque;
-import java.util.function.Predicate;
 
 @Getter
 public final class PositionTracker extends Tracker {
     private static final double FAR_TELEPORT = 32.0D;
+    private static final double PISTON_RANGE = 16.0D;
+    private static final int PISTON_TICKS = 10;
+    private static final int LIQUID_TICKS = 2;
 
-    private final Predicate<Double> collision = position -> position % 0.015625D < 1.0E-8D;
     private final Deque<Teleport> teleportQueue = new ConcurrentLinkedDeque<>();
     private final TickTimer ticksSinceTeleport = new TickTimer(this.data);
     private final TickTimer ticksSinceFarTeleport = new TickTimer(this.data);
+    private final TickTimer ticksSincePiston = new TickTimer(this.data);
+    private final TickTimer ticksSinceLiquid = new TickTimer(this.data);
+    private int pendingPistons;
     private double x, y, z,
             lastX, lastY, lastZ,
             lastLastX, lastLastY, lastLastZ;
@@ -43,20 +48,12 @@ public final class PositionTracker extends Tracker {
     private boolean serverGround, lastServerGround;
     private boolean position, lastPosition, lastLastPosition;
     private Location location, lastLocation, lastLastLocation;
-    private boolean water, lastWater;
-    private boolean lava, lastLava;
     private boolean web, lastWeb;
-    private boolean underBlock, lastUnderBlock;
-    private boolean piston, lastPiston;
     private boolean climbable, lastClimbable;
     private boolean slime, lastSlime;
-    private boolean soulSand, lastSoulSand;
     private boolean ice, lastIce;
-    private boolean wall, lastWall;
-    private boolean fucked, lastFucked;
     private boolean unstableBox, lastUnstableBox;
     private float slipperiness;
-    private boolean mathCollision;
     private boolean boat;
     private boolean teleported;
     private boolean confirmedTeleport;
@@ -177,6 +174,8 @@ public final class PositionTracker extends Tracker {
             } else {
                 this.data.getConnectionTracker().confirm(() -> this.teleportQueue.add(entry));
             }
+        } else if (event instanceof BlockActionEvent action) {
+            this.handleBlockAction(action);
         } else if (event instanceof TeleportConfirmEvent) {
             final Teleport head = this.teleportQueue.peek();
 
@@ -194,6 +193,29 @@ public final class PositionTracker extends Tracker {
         }
     }
 
+    public boolean isPistonMoving() {
+        return this.pendingPistons > 0 || this.ticksSincePiston.hasNotPassed(PISTON_TICKS);
+    }
+
+    public boolean isInLiquid() {
+        return this.ticksSinceLiquid.hasNotPassed(LIQUID_TICKS);
+    }
+
+    private void handleBlockAction(final BlockActionEvent action) {
+        if (Math.abs(action.getX() - this.x) > PISTON_RANGE || Math.abs(action.getY() - this.y) > PISTON_RANGE
+                || Math.abs(action.getZ() - this.z) > PISTON_RANGE) return;
+
+        final Block block = BlockUtil.getBlockAsync(new Location(this.data.getPlayer().getWorld(),
+                action.getX(), action.getY(), action.getZ()));
+        if (block == null || !block.getType().name().contains("PISTON")) return;
+
+        ++this.pendingPistons;
+        this.data.getConnectionTracker().confirm(() -> {
+            --this.pendingPistons;
+            this.ticksSincePiston.reset();
+        });
+    }
+
     private void handleCollisions() {
         this.reset();
 
@@ -202,15 +224,15 @@ public final class PositionTracker extends Tracker {
                 this.x + 0.3F, this.y + 1.8F, this.z + 0.3F
         );
 
-        this.mathCollision = this.collision.test(boundingBox.minX) || this.collision.test(boundingBox.minZ)
-                || this.collision.test(boundingBox.maxX) || this.collision.test(boundingBox.maxZ);
-
         final int minX = MathHelper.floor_double(boundingBox.minX - 1.0);
         final int maxX = MathHelper.floor_double(boundingBox.maxX + 1.0);
         final int minY = MathHelper.floor_double(boundingBox.minY - 1);
         final int maxY = MathHelper.floor_double(boundingBox.maxY + 1.0);
         final int minZ = MathHelper.floor_double(boundingBox.minZ - 1.0);
         final int maxZ = MathHelper.floor_double(boundingBox.maxZ + 1.0);
+
+        final int bodyMinX = minX + 1, bodyMinY = minY + 1, bodyMinZ = minZ + 1;
+        final int bodyMaxX = maxX - 1, bodyMaxY = maxY - 1, bodyMaxZ = maxZ - 1;
 
         for (int blockX = minX; blockX <= maxX; ++blockX) {
             for (int blockY = minY; blockY <= maxY; ++blockY) {
@@ -222,33 +244,16 @@ public final class PositionTracker extends Tracker {
                     final Material material = block.getType();
                     final String name = material.name();
 
-                    this.water |= material == Material.WATER || material == Material.STATIONARY_WATER;
-                    this.lava |= material == Material.LAVA || material == Material.STATIONARY_LAVA;
-                    this.web |= material == Material.WEB;
-                    this.piston |= material == Material.PISTON_BASE || material == Material.PISTON_EXTENSION
-                            || material == Material.PISTON_MOVING_PIECE || material == Material.PISTON_STICKY_BASE;
-                    this.unstableBox |= name.equals("CHEST") || name.equals("TRAPPED_CHEST") || name.equals("ANVIL");
-                    this.fucked |= name.contains("STAIR") || name.contains("PATH") || name.contains("SNOW") || name.contains("SLAB")
-                            || name.contains("STEP") || name.contains("CARPET") || name.contains("CHEST") || name.contains("DOOR")
-                            || name.contains("ENDER") || name.contains("SLIME") || name.contains("LILY") || name.contains("COMPARATOR")
-                            || name.contains("REPEATER") || name.contains("FENCE") || name.contains("BREWING") || name.contains("SKULL")
-                            || name.contains("HEAD");
-
-                    if (blockY >= Math.floor(boundingBox.maxY)) {
-                        this.underBlock |= material != Material.AIR && !BlockUtil.isLiquid(material);
+                    if (BlockUtil.isLiquid(material) && blockX <= bodyMaxX && blockX >= bodyMinX && blockY >= bodyMinY
+                            && blockY <= bodyMaxY && blockZ >= bodyMinZ && blockZ <= bodyMaxZ) {
+                        this.ticksSinceLiquid.reset();
                     }
+
+                    this.web |= material == Material.WEB;
+                    this.unstableBox |= name.equals("CHEST") || name.equals("TRAPPED_CHEST") || name.equals("ANVIL");
 
                     if (blockY <= boundingBox.minY) {
                         this.serverGround |= material != Material.AIR && !BlockUtil.isLiquid(material);
-                    }
-
-                    if (material != Material.AIR && !BlockUtil.isLiquid(material)) {
-                        final int floor = (int) Math.floor(this.y);
-                        final int ceiling = floor + 2;
-
-                        final Location location = block.getLocation();
-
-                        this.wall |= location.getBlockY() >= floor && location.getBlockY() <= ceiling;
                     }
                 }
             }
@@ -286,7 +291,6 @@ public final class PositionTracker extends Tracker {
             final Material material = blockBelow.getType();
 
             this.slime |= material == Material.SLIME_BLOCK;
-            this.soulSand |= material == Material.SOUL_SAND;
             this.ice |= material == Material.ICE || material == Material.PACKED_ICE;
         }
 
@@ -303,35 +307,14 @@ public final class PositionTracker extends Tracker {
     private void reset() {
         this.boat = false;
 
-        this.lastWater = water;
-        this.water = false;
-
-        this.lastLava = lava;
-        this.lava = false;
-
         this.lastWeb = web;
         this.web = false;
-
-        this.lastUnderBlock = underBlock;
-        this.underBlock = false;
-
-        this.lastPiston = piston;
-        this.piston = false;
 
         this.lastSlime = slime;
         this.slime = false;
 
-        this.lastSoulSand = this.soulSand;
-        this.soulSand = false;
-
         this.lastIce = this.ice;
         this.ice = false;
-
-        this.lastWall = this.wall;
-        this.wall = false;
-
-        this.lastFucked = this.fucked;
-        this.fucked = false;
 
         this.lastUnstableBox = this.unstableBox;
         this.unstableBox = false;

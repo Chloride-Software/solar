@@ -26,10 +26,7 @@ public enum ExemptType {
     SLOW(data -> !data.getPositionTracker().isLastPosition()
             || !data.getPositionTracker().isLastLastPosition()),
 
-    LIQUID(data -> data.getPositionTracker().isWater()
-            || data.getPositionTracker().isLastWater()
-            || data.getPositionTracker().isLava()
-            || data.getPositionTracker().isLastLava()),
+    LIQUID(data -> data.getPositionTracker().isInLiquid()),
 
     WEB(data -> data.getPositionTracker().isWeb()
             || data.getPositionTracker().isLastWeb()),
@@ -37,44 +34,28 @@ public enum ExemptType {
     CLIMBABLE(data -> data.getPositionTracker().isClimbable()
             || data.getPositionTracker().isLastClimbable()),
 
-    UNDER_BLOCK(data -> data.getPositionTracker().isUnderBlock()
-            || data.getPositionTracker().isLastUnderBlock()),
-
-    PISTON(data -> data.getPositionTracker().isPiston()
-            || data.getPositionTracker().isLastPiston()),
+    PISTON(data -> data.getPositionTracker().isPistonMoving()),
 
     BOAT(data -> data.getPositionTracker().isBoat()),
 
     SLIME(data -> data.getPositionTracker().isSlime()
             || data.getPositionTracker().isLastSlime()),
 
-    SOUL_SAND(data -> data.getPositionTracker().isSoulSand()
-            || data.getPositionTracker().isLastSoulSand()),
-
     ICE(data -> data.getPositionTracker().isIce()
             || data.getPositionTracker().isLastIce()),
-
-    WALL(data -> data.getPositionTracker().isWall()
-            || data.getPositionTracker().isLastWall()),
-
-    STEP(data -> data.getPositionTracker().isFucked()
-            || data.getPositionTracker().isLastFucked()),
 
     AIM(data -> data.getActionTracker().getAttackTimer().hasPassed(3)
             || data.getPositionTracker().getTicksSinceTeleport().hasNotPassed(2)),
 
     EXPLOSION(data -> data.getVelocityTracker().getTicksSinceExplosion() < 2),
 
-    FLIGHT(data -> data.getPlayer().getAllowFlight()
-            || data.getPlayer().isFlying()),
+    FLIGHT(data -> data.getFlightTracker().canFly()),
 
     UNSTABLE_BOX(data -> data.getPositionTracker().isUnstableBox()
             || data.getPositionTracker().isLastUnstableBox()),
 
     CHUNK_LOADING(data -> data.getPositionTracker().getTicksSinceFarTeleport().hasNotPassed(100)
-            && Math.abs(data.getPositionTracker().getDeltaY() + 0.1D * 0.9800000190734863D) < 1.0E-6D),
-
-    GHOST_WALL(data -> data.getPositionTracker().isMathCollision());
+            && Math.abs(data.getPositionTracker().getDeltaY() + 0.1D * 0.9800000190734863D) < 1.0E-6D);
 
     private final Function<PlayerData, Boolean> exception;
 

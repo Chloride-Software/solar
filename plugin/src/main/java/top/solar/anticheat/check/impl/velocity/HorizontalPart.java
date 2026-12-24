@@ -6,9 +6,10 @@ import top.solar.anticheat.check.PartInfo;
 import top.solar.anticheat.check.type.PositionCheck;
 import top.solar.anticheat.movement.update.PositionUpdate;
 import top.solar.anticheat.user.PlayerData;
-import top.solar.anticheat.user.exempt.ExemptType;
+import top.solar.anticheat.user.tracker.impl.EmulationTracker;
+import top.solar.anticheat.user.tracker.impl.VelocityTracker;
 
-@PartInfo(category = Category.VELOCITY, name = "Horizontal", description = "Detects for any horizontal velocity modification.")
+@PartInfo(category = Category.VELOCITY, name = "Horizontal", description = "Compares horizontal knockback with the emulated result.")
 public final class HorizontalPart extends Part implements PositionCheck {
     public HorizontalPart(final PlayerData data) {
         super(data);
@@ -16,36 +17,12 @@ public final class HorizontalPart extends Part implements PositionCheck {
 
     @Override
     public void handle(final PositionUpdate update) {
-        if (data.getVelocityTracker().getTicksSinceVelocity() > 8) return;
+        if (this.data.getVelocityTracker().getTicksSinceVelocity() > VelocityTracker.JUDGED_TICKS) return;
 
-        final double distance = data.getEmulationTracker().getDistance();
-        final double compensation = 0.03D * data.getPositionTracker().getDelayedFlyingTicks();
+        final EmulationTracker emulation = this.data.getEmulationTracker();
 
-        final double offset = this.data.getOverrides().getMovement().getOffset();
-        final boolean invalid = distance > (this.isExempt(ExemptType.SLOW) ? compensation : offset * offset);
-        final boolean exempt = this.isExempt(
-                ExemptType.JOIN,
-                ExemptType.TELEPORTED_RECENTLY,
-                ExemptType.PISTON,
-                ExemptType.FLIGHT,
-                ExemptType.LIQUID,
-                ExemptType.SLIME,
-                ExemptType.VEHICLE,
-                ExemptType.CHUNK,
-                ExemptType.CLIMBABLE,
-                ExemptType.SOUL_SAND,
-                ExemptType.WEB,
-                ExemptType.ICE,
-                ExemptType.SLOW,
-                ExemptType.WALL,
-                ExemptType.STEP,
-                ExemptType.GHOST_WALL
-        );
-
-        if (invalid && !exempt) {
-            if (this.buffer.increase() > 1) {
-                this.fail("o: " + distance);
-            }
+        if (emulation.isHorizontalInvalid() && emulation.isReliable()) {
+            if (this.buffer.increase() > 1) this.fail("o: " + Math.sqrt(emulation.getDistance()));
         } else {
             this.buffer.decreaseBy(0.05D);
         }

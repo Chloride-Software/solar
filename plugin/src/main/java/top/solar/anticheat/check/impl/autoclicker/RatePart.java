@@ -31,7 +31,7 @@ public final class RatePart extends Part implements PacketCheck {
                 this.movements = 0;
             }
         } else if (event instanceof SwingEvent) {
-            if (!this.data.getActionTracker().isPlacing()) {
+            if (!this.data.getActionTracker().isPlacing() && !this.data.getActionTracker().isDigging()) {
                 ++this.cps;
             }
         }

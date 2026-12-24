@@ -33,7 +33,6 @@ import top.solar.anticheat.check.impl.reach.HitboxPart;
 import top.solar.anticheat.check.impl.scaffold.DownwardsPart;
 import top.solar.anticheat.check.impl.tickspeed.BalancePart;
 import top.solar.anticheat.check.impl.velocity.HorizontalPart;
-import top.solar.anticheat.check.impl.velocity.VerticalDecayPart;
 import top.solar.anticheat.check.impl.velocity.VerticalPart;
 import top.solar.anticheat.server.config.ConfigManager;
 import top.solar.anticheat.server.config.Settings;
@@ -52,7 +51,6 @@ public final class CheckManager {
             NoSlowdownPart.class,
             HorizontalPart.class,
             VerticalPart.class,
-            VerticalDecayPart.class,
             ClaimPart.class,
             BalancePart.class,
             HitboxPart.class,

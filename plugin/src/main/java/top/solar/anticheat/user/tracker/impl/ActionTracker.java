@@ -1,6 +1,8 @@
 package top.solar.anticheat.user.tracker.impl;
 
 import lombok.Getter;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.ItemStack;
 import top.solar.anticheat.network.packet.AcPacketEvent;
 import top.solar.anticheat.network.packet.client.BlockDigEvent;
 import top.solar.anticheat.network.packet.client.BlockPlaceEvent;
@@ -21,8 +23,9 @@ public final class ActionTracker extends Tracker {
     private TrackerEntity target;
     private boolean sprinting, lastSprinting, sneaking, lastSneaking;
     private int hits;
+    private boolean slowingHit;
 
-    private boolean blocking, placing;
+    private boolean blocking, placing, digging;
 
     public ActionTracker(final PlayerData data) {
         super(data);
@@ -61,6 +64,7 @@ public final class ActionTracker extends Tracker {
             if (use.getAction() == UseAction.ATTACK) {
                 this.attackTimer.reset();
                 ++this.hits;
+                this.slowingHit |= this.sprinting || this.hasKnockback();
 
                 this.target = this.data.getEntityTracker().getTrackerMap().get(use.getEntityId());
             }
@@ -69,8 +73,14 @@ public final class ActionTracker extends Tracker {
 
             this.placing = true;
         } else if (event instanceof BlockDigEvent) {
-            if (((BlockDigEvent) event).getAction() == DigAction.RELEASE_USE_ITEM) {
+            final DigAction action = ((BlockDigEvent) event).getAction();
+
+            if (action == DigAction.RELEASE_USE_ITEM) {
                 this.blocking = false;
+            } else if (action == DigAction.START) {
+                this.digging = true;
+            } else if (action == DigAction.CANCEL || action == DigAction.FINISH) {
+                this.digging = false;
             }
         } else if (event instanceof FlyingEvent) {
             if (!this.holdingSword()) this.blocking = false;
@@ -86,7 +96,14 @@ public final class ActionTracker extends Tracker {
             this.placing = false;
 
             this.hits = 0;
+            this.slowingHit = false;
         }
+    }
+
+    private boolean hasKnockback() {
+        final ItemStack item = this.data.getPlayer().getItemInHand();
+
+        return item != null && item.containsEnchantment(Enchantment.KNOCKBACK);
     }
 
     private boolean holdingSword() {

@@ -31,6 +31,7 @@ public final class PendingBlockTracker extends Tracker {
 
     private final Map<BlockPos, Pending> pending = new ConcurrentHashMap<>();
     private volatile int ticks;
+    private int changes;
 
     public PendingBlockTracker(final PlayerData data) {
         super(data);
@@ -97,16 +98,16 @@ public final class PendingBlockTracker extends Tracker {
     }
 
     private void predict(final BlockPos position) {
-        if (this.isNear(position)) this.pending.putIfAbsent(position, new Pending(this.ticks + ACTION_TICKS));
+        if (this.isNear(position)) this.pending.putIfAbsent(position, new Pending(this.ticks + ACTION_TICKS, 0));
     }
 
     private void await(final BlockPos position) {
         if (!this.isNear(position)) return;
 
-        final Pending waiting = new Pending(Integer.MAX_VALUE);
+        final Pending waiting = new Pending(Integer.MAX_VALUE, ++this.changes);
         this.pending.put(position, waiting);
         this.data.getConnectionTracker().confirm(() ->
-                this.pending.replace(position, waiting, new Pending(this.ticks + CONFIRMED_TICKS)));
+                this.pending.replace(position, waiting, new Pending(this.ticks + CONFIRMED_TICKS, 0)));
     }
 
     private boolean isNear(final BlockPos position) {
@@ -116,6 +117,6 @@ public final class PendingBlockTracker extends Tracker {
                 && Math.abs(position.getZ() - tracker.getZ()) < RANGE;
     }
 
-    private record Pending(int expires) {
+    private record Pending(int expires, int change) {
     }
 }

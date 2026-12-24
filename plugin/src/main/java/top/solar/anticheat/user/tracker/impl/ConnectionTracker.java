@@ -39,6 +39,7 @@ public final class ConnectionTracker extends Tracker {
             lastTransaction = System.currentTimeMillis();
 
     private int ticksSinceLag;
+    private volatile long provenTime;
 
     public ConnectionTracker(final PlayerData data) {
         super(data);
@@ -116,6 +117,7 @@ public final class ConnectionTracker extends Tracker {
 
         if (oldest != null && oldest.id() == id) {
             this.confirmations.poll();
+            this.provenTime = oldest.sentAt();
             this.sample((int) (System.currentTimeMillis() - oldest.sentAt()));
             oldest.action().run();
         } else if (this.confirmations.stream().anyMatch(confirmation -> confirmation.id() == id)) {

@@ -35,7 +35,7 @@ import top.solar.anticheat.user.tracker.impl.ConnectionTracker;
 import top.solar.anticheat.user.tracker.impl.EmulationTracker;
 import top.solar.anticheat.user.tracker.impl.EntityTracker;
 import top.solar.anticheat.user.tracker.impl.ExemptTracker;
-import top.solar.anticheat.user.tracker.impl.GhostBlockTracker;
+import top.solar.anticheat.user.tracker.impl.FlightTracker;
 import top.solar.anticheat.user.tracker.impl.MitigationTracker;
 import top.solar.anticheat.user.tracker.impl.PendingBlockTracker;
 import top.solar.anticheat.user.tracker.impl.PositionTracker;
@@ -73,7 +73,7 @@ public final class PlayerData {
     private final ConnectionTracker connectionTracker;
     private final AttributeTracker attributeTracker;
     private final VelocityTracker velocityTracker;
-    private final GhostBlockTracker ghostBlockTracker;
+    private final FlightTracker flightTracker;
     private final PendingBlockTracker pendingBlockTracker;
     private final MitigationTracker mitigationTracker;
 
@@ -114,7 +114,7 @@ public final class PlayerData {
                 this.attributeTracker = new AttributeTracker(this),
                 this.velocityTracker = new VelocityTracker(this),
 
-                this.ghostBlockTracker = new GhostBlockTracker(this),
+                this.flightTracker = new FlightTracker(this),
                 this.pendingBlockTracker = new PendingBlockTracker(this),
                 this.entityTracker = new EntityTracker(this),
                 this.emulationTracker = new EmulationTracker(this),

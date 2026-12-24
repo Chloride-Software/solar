@@ -5,11 +5,11 @@ import top.solar.anticheat.check.Part;
 import top.solar.anticheat.check.PartInfo;
 import top.solar.anticheat.check.type.PositionCheck;
 import top.solar.anticheat.movement.update.PositionUpdate;
-import top.solar.anticheat.network.packet.type.EffectType;
 import top.solar.anticheat.user.PlayerData;
-import top.solar.anticheat.user.exempt.ExemptType;
+import top.solar.anticheat.user.tracker.impl.EmulationTracker;
+import top.solar.anticheat.user.tracker.impl.VelocityTracker;
 
-@PartInfo(category = Category.VELOCITY, name = "Vertical", description = "Checks for vertical velocity modifications.")
+@PartInfo(category = Category.VELOCITY, name = "Vertical", description = "Compares vertical knockback with the emulated result.")
 public final class VerticalPart extends Part implements PositionCheck {
     public VerticalPart(final PlayerData data) {
         super(data);
@@ -17,44 +17,12 @@ public final class VerticalPart extends Part implements PositionCheck {
 
     @Override
     public void handle(final PositionUpdate update) {
-        if (data.getVelocityTracker().getTicksSinceVelocity() != 1) return;
+        if (this.data.getVelocityTracker().getTicksSinceVelocity() > VelocityTracker.JUDGED_TICKS) return;
 
-        final float expectedJumpMotion = 0.42F + (data.getAttributeTracker().getPotionLevel(EffectType.JUMP_BOOST) * 0.1F);
+        final EmulationTracker emulation = this.data.getEmulationTracker();
 
-        final double deltaY = data.getPositionTracker().getDeltaY();
-        final double velocityY = data.getVelocityTracker().getVelocity().getY();
-
-        final double offset = Math.abs(deltaY - velocityY);
-        final double jumpOffset = Math.abs(deltaY - expectedJumpMotion);
-
-        final double compensation = 0.03D * data.getPositionTracker().getDelayedFlyingTicks();
-        final double max = (this.isExempt(ExemptType.SLOW) ? compensation : this.data.getOverrides().getMovement().getOffset());
-
-        final boolean primary = offset > max && jumpOffset > 1.0E-08;
-        final boolean secondary = offset > max && jumpOffset > max && data.getEmulationTracker().isJump();
-
-        final boolean invalid = (primary || secondary) && velocityY > 0.05;
-        final boolean exempt = this.isExempt(
-                ExemptType.JOIN,
-                ExemptType.TELEPORTED_RECENTLY,
-                ExemptType.PISTON,
-                ExemptType.FLIGHT,
-                ExemptType.LIQUID,
-                ExemptType.SLIME,
-                ExemptType.VEHICLE,
-                ExemptType.CHUNK,
-                ExemptType.CLIMBABLE,
-                ExemptType.SOUL_SAND,
-                ExemptType.WEB,
-                ExemptType.ICE,
-                ExemptType.UNDER_BLOCK,
-                ExemptType.STEP
-        );
-
-        if (invalid && !exempt) {
-            if (this.buffer.increase() > 1) {
-                this.fail();
-            }
+        if (emulation.isVerticalInvalid() && emulation.isReliable()) {
+            if (this.buffer.increase() > 1) this.fail("o: " + emulation.getVerticalDistance());
         } else {
             this.buffer.decreaseBy(0.1D);
         }
